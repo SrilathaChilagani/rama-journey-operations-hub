@@ -3,7 +3,7 @@
 > Source of truth for project status and the log of every change the user requests.
 > Update at the end of every session. Newest dated section at the bottom of "Done".
 
-Last updated: 2026-11-28 — Claude Code (privacy page, Sentry, Staff logins page, enquiry spam limits)
+Last updated: 2026-11-28 — Claude Code (email alerts live via Resend)
 
 ## ✅ Done / Working
 ### 2026-11-23
@@ -84,12 +84,17 @@ Last updated: 2026-11-28 — Claude Code (privacy page, Sentry, Staff logins pag
 - Bug found by e2e and fixed: a NUL character in any form crashed the save → `query()` strips it.
 - 49 unit tests pass; 11-step browser e2e (fake Sentry) passed; build + typecheck clean; no server
   code in client bundle. Test data deleted.
+- **Email alerts live:** Resend domain ramacares.in verified (owner); `RESEND_API_KEY`,
+  `NOTIFY_EMAIL_FROM`, `STAFF_ALERT_EMAILS` added to Vercel production + preview; redeployed.
+  Live test: enquiry on https://ramacares.in → staff email logged `sent` with Resend id. Test
+  enquiry + log row deleted.
 
 ## 🐞 Known Issues / Limitations
 - Twilio subaccount (renamed Ourspace → "Rama Cares") is a **Trial**: SMS only to numbers verified in
   that subaccount (none yet). Upgrade before staff go live. Owner's number verified (trial) and on file → owner now needs SMS code.
 - Twilio trial: family portal codes only reach numbers verified in the Rama Cares subaccount.
-- Notification env vars empty → no recipients, so nothing is sent or logged until owner fills them.
+- WhatsApp env vars (`TWILIO_WHATSAPP_FROM`, `STAFF_ALERT_WHATSAPP`) empty → no WhatsApp alerts yet. Email alerts work.
+- Resend API key is send-only (can't list domains) — fine for the app.
 - No automatic retry for failed notifications.
 - WhatsApp number in `site-config.ts` empty → WhatsApp button hidden.
 - `VITE_SENTRY_DSN` empty → no error alerts until owner creates the Rama Cares Sentry project.
@@ -103,13 +108,13 @@ Last updated: 2026-11-28 — Claude Code (privacy page, Sentry, Staff logins pag
   as `env -u VERCEL_TOKEN vercel …` (or remove it from the profile).
 
 ## 📋 Next Up (open items from README)
-1. **Messaging go-live** — Resend key/domain, Twilio upgrade, WhatsApp sender (separate Meta
+1. **Messaging go-live** — ~~Resend~~ done 2026-11-28; Twilio upgrade, WhatsApp sender (separate Meta
    business portfolio "Rama Cares" via Twilio self sign-up) + templates.
 1b. **Owner config** — `VITE_SENTRY_DSN`; privacy contact fields in `site-config.ts`.
 2. **Caregiver search + booking** — only if owner asks again; must respect assessment gate.
 3. **Prices and pay** — still `[TO SET]`.
 4. **Contact details** — phone/email/address not final.
-5. **Domain** — live at https://ramacares.in (2026-11-28). Next: verify ramacares.in in Resend (DNS on Hostinger).
+5. **Domain** — live at https://ramacares.in (2026-11-28). Resend verified.
 
 ## 📝 Change Request Log
 > Every change the user asks for, in order. Status: Requested | In progress | Done | Rolled back | Dropped.
@@ -135,3 +140,4 @@ Last updated: 2026-11-28 — Claude Code (privacy page, Sentry, Staff logins pag
 | 2026-11-27 | Notifications: WhatsApp + email — new enquiry & family concern → staff; Red/Amber incident & daily report → family | Done — awaiting owner's Resend key + WhatsApp sandbox setup | ADR-012, `db/migrations/005…`, `src/server/notify.ts` |
 | 2026-11-28 | Privacy policy page, Sentry error alerts, Staff page (add/disable/reset logins), spam limits on enquiry form | Done — awaiting owner's Sentry DSN + privacy contact details | ADR-013, `db/migrations/006…`, `src/routes/privacy.tsx`, `src/routes/staff.tsx`, `src/lib/sentry.ts` |
 | 2026-11-28 | Connect domain ramacares.in (Hostinger) to Vercel | Done — DNS at Hostinger (A @ 76.76.21.21, CNAME www); HTTPS live; www 308-redirects to ramacares.in; `APP_BASE_URL` set | Vercel domains |
+| 2026-11-28 | Email alerts set up — check and turn on | Done — keys in Vercel, redeployed, live enquiry email sent | Vercel env |
