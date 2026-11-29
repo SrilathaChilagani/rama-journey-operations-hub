@@ -59,6 +59,9 @@ typecheck `npx tsc --noEmit`.
 - SOP logic only in `src/lib/care-rules.ts`; update `care-rules.test.ts` with any rule change.
   Pages call these functions, never re-state them.
 - Patient-home CSS stays inside the `.patient-home` wrapper in `src/styles.css`.
+- Public assessment form: `src/components/rc/AssessmentBooking.tsx` holds care/contact/review UI;
+  validates with enquirySchema and submits through the unchanged submitEnquiry API. No appointment
+  time or caregiver is confirmed by this form; submission errors keep details for retry.
 - `src/routeTree.gen.ts` is generated — never hand-edit; creating a route file is enough.
 - Each content route sets its own `head()`; no `og:image`/`twitter:image` in `__root.tsx`.
 - Homepage photos: `src/lib/home-photos.ts` (10 photos, weekly rotation Monday 00:00 IST,

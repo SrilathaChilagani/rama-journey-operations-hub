@@ -4,6 +4,10 @@
 > Session-state file for Claude Code.
 
 ## Current Focus
+- **2026-11-29:** Mobile-friendly assessment booking completed: care/contact/review steps,
+  back/edit/retry preserves input, shared enquiry validation, mobile booking bar. No scheduling,
+  caregiver assignment, map, server or schema changes. 19 tests pass; 320/375/843/1280 px browser
+  checks clean. Preview save cannot be verified because DATABASE_URL is missing in this sandbox.
 - **2026-11-29:** Confirmed staff sign-in is already built (Claude Code: `ca03234`, `c9d24b3`,
   `3cb1832`) — password + SMS code, `/staff` admin page, server-side checks on every console call.
   Do NOT re-build it or add Lovable Cloud auth.
@@ -23,6 +27,7 @@
 - Owner prefers no yes/no confirmations — proceed and finish.
 
 ## Next Action
+- Verify an assessment request saves and appears in staff enquiries on the configured Vercel deployment.
 - When owner fills values: copy to Vercel (`env -u VERCEL_TOKEN vercel env add …`), redeploy,
   live-test WhatsApp.
 - Domain live: https://ramacares.in; email alerts send from @ramacares.in (verified live).

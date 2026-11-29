@@ -3,7 +3,7 @@
 > Source of truth for project status and the log of every change the user requests.
 > Update at the end of every session. Newest dated section at the bottom of "Done".
 
-Last updated: 2026-11-29 — Lovable (checked: staff sign-in already built by Claude Code; no new work)
+Last updated: 2026-11-29 — Claude Code (mobile booking implemented in Lovable)
 
 ## ✅ Done / Working
 ### 2026-11-23
@@ -108,7 +108,17 @@ Last updated: 2026-11-29 — Lovable (checked: staff sign-in already built by Cl
   submitted them to WhatsApp (status "received", UTILITY); Content SIDs saved in `.env.local`
   (not yet in Vercel). 53 tests pass.
 
+### 2026-11-29
+- Staff sign-in confirmed already built (`8e451c9`); no replacement authentication added.
+- Mobile assessment booking: care/contact/review steps, shared enquiry validation, editable review,
+  preserved details on back/retry, larger touch targets, phone-friendly inputs and a mobile booking bar.
+  Existing submitEnquiry API, staff workflows and assessment gate unchanged. 19 targeted tests pass;
+  browser checks at 320/375/843/1280 px found no overflow or page errors; preview build OK.
+- Actual preview submission reached the existing error/retry state: DATABASE_URL is unavailable in
+  this sandbox. Database save/readback was not verified; success/retry tested with a mocked API only.
+
 ## 🐞 Known Issues / Limitations
+- This Lovable sandbox has no DATABASE_URL; booking saves must be verified on the configured Vercel deployment.
 - Twilio subaccount (renamed Ourspace → "Rama Cares") is a **Trial**: SMS only to numbers verified in
   that subaccount (none yet). Upgrade before staff go live. Owner's number verified (trial) and on file → owner now needs SMS code.
 - Twilio trial: family portal codes only reach numbers verified in the Rama Cares subaccount.
@@ -133,7 +143,7 @@ Last updated: 2026-11-29 — Lovable (checked: staff sign-in already built by Cl
    register the Rama Cares WhatsApp sender in Twilio (needs Facebook login + Meta business portfolio
    in Meta's sign-up), copy `TWILIO_WA_CONTENT_*` + sender to Vercel. Meta direct later (ADR-014).
 1b. **Owner config** — privacy contact fields in `site-config.ts`. (Sentry done 2026-11-28.)
-2. **Caregiver search + booking** — only if owner asks again; must respect assessment gate.
+2. **Booking go-live verification** — mobile assessment request UI done; verify save/readback on Vercel. Caregiver search and maps remain rolled back; must respect assessment gate if requested.
 3. **Prices and pay** — still `[TO SET]`.
 4. **Contact details** — phone/email/address not final.
 5. **Domain** — live at https://ramacares.in (2026-11-28). Resend verified.
@@ -167,3 +177,4 @@ Last updated: 2026-11-29 — Lovable (checked: staff sign-in already built by Cl
 | 2026-11-28 | WhatsApp via Meta Cloud API directly (not Twilio); Twilio kept only for SMS sign-in codes | Done (code), deferred — owner chose Twilio for now (ADR-015); Meta path kicks in when its keys are set | ADR-014, `src/server/notify.ts`, `src/lib/wa-templates.ts`, `scripts/wa-templates.ts` |
 | 2026-11-28 | WhatsApp through Twilio for now (Meta direct kept for later) | Done (code + templates submitted) — awaiting sandbox join / sender | ADR-015, `src/server/notify.ts`, `scripts/twilio-wa-templates.ts` |
 | 2026-11-29 | Check whether Claude had already built staff sign-in before creating it | Done — already built (`ca03234`, `c9d24b3`, `3cb1832`); `/console` verified to show the sign-in gate when signed out; nothing new created | — |
+| 2026-11-29 | Build mobile-friendly booking | Done — UI/tests verified; database readback unavailable in this sandbox | `src/components/rc/AssessmentBooking.tsx`, booking tests, homepage and scoped styles |

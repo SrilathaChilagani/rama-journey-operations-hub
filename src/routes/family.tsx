@@ -15,6 +15,10 @@ export const Route = createFileRoute("/family")({
     meta: [
       { title: "Family portal — Rama Cares" },
       { name: "description", content: "Daily care reports, care team and nurse visits for families of Rama Cares patients." },
+      { property: "og:title", content: "Family portal — Rama Cares" },
+      { property: "og:description", content: "Daily care reports, care team and nurse visits for families of Rama Cares patients." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),

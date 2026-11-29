@@ -206,6 +206,7 @@
 .home-heading { font-size: 34px; font-weight: 500; line-height: 1.2; }
 .home-eyebrow { font-size: 10px; font-weight: 600; text-transform: uppercase; color: var(--primary); }
 .patient-home section[id] { scroll-margin-top: 20px; }
+.patient-home .booking-mobile-bar { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 .dark .home-hero-copy { color: var(--home-ink); --primary: oklch(0.43 0.075 175); --primary-foreground: oklch(0.995 0.003 175); --muted-foreground: oklch(0.45 0.018 175); }
 
 @media (min-width: 1440px) { .home-hero { height: 570px; } }
