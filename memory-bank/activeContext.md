@@ -7,13 +7,12 @@
 - **2026-11-28:** Launch hardening done: `/privacy`, Sentry reporter (ADR-013), `/staff` logins
   page, enquiry spam limits (migration 006 applied). Pushed to `main` → Vercel.
 - Waiting on owner (`.env.local` placeholders, then copy to Vercel production + preview):
-  - WhatsApp (Meta Cloud API, ADR-014): `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`,
-    `WHATSAPP_BUSINESS_ACCOUNT_ID`, `STAFF_ALERT_WHATSAPP`. Then Claude runs `bun run wa:templates`,
-    waits for approval, copies keys to Vercel. (Email alerts + Sentry LIVE 2026-11-28.)
+  - WhatsApp via Twilio (ADR-015): sandbox join code from Twilio console (Rama Cares subaccount);
+    staff numbers for `STAFF_ALERT_WHATSAPP`. Templates already submitted. (Email alerts + Sentry LIVE.)
   - Owner to revoke the Sentry setup tokens.
   - Privacy contacts + legal name in `src/lib/site-config.ts`.
-- Owner setting up WhatsApp directly on Meta (separate Rama Cares business portfolio; needs a
-  number not already on WhatsApp). Twilio upgrade still needed for SMS sign-in codes.
+- WhatsApp through Twilio for now (owner has no Facebook account; Meta direct deferred). Sandbox
+  first; real sender later via Twilio self sign-up (needs Facebook login) + Twilio upgrade.
 
 ## Assumptions
 - Claude Code is the only agent writing this memory bank (Lovable edits arrive as commits;

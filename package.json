@@ -15,7 +15,8 @@
     "db:migrate": "bun scripts/db-migrate.ts",
     "staff:create": "bun scripts/create-staff.ts",
     "staff:phone": "bun scripts/staff-phone.ts",
-    "wa:templates": "bun --env-file=.env.local scripts/wa-templates.ts"
+    "wa:templates": "bun --env-file=.env.local scripts/wa-templates.ts",
+    "wa:twilio-templates": "bun --env-file=.env.local scripts/twilio-wa-templates.ts"
   },
   "overrides": {
     "rolldown": "1.2.1",

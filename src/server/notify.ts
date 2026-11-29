@@ -1,9 +1,11 @@
-// Notification sending (server only). Channels: WhatsApp (Meta Cloud API, direct — Twilio is
-// only used for SMS sign-in codes) and email (Resend). Every attempt is written to
-// `notifications`; failures are recorded, never thrown, so the triggering action always succeeds.
-// Env: WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID, STAFF_ALERT_WHATSAPP,
-//      optional WHATSAPP_TEMPLATE_LANG (default "en"), WHATSAPP_GRAPH_VERSION (default v23.0);
-//      RESEND_API_KEY, NOTIFY_EMAIL_FROM, STAFF_ALERT_EMAILS, APP_BASE_URL.
+// Notification sending (server only). Channels: WhatsApp and email (Resend). Every attempt is
+// written to `notifications`; failures are recorded, never thrown, so the triggering action
+// always succeeds. WhatsApp provider (ADR-015): Meta Cloud API if its keys are set, else Twilio.
+// Env — Twilio (current): TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_WHATSAPP_FROM,
+//      TWILIO_WA_CONTENT_<TEMPLATE> (approved Content SIDs, from `bun run wa:twilio-templates`).
+// Env — Meta (later): WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID, optional
+//      WHATSAPP_TEMPLATE_LANG (default "en"), WHATSAPP_GRAPH_VERSION (default v23.0).
+// Both: STAFF_ALERT_WHATSAPP. Email: RESEND_API_KEY, NOTIFY_EMAIL_FROM, STAFF_ALERT_EMAILS, APP_BASE_URL.
 import type { Message } from "@/lib/notify-messages";
 import { reportError } from "@/lib/sentry";
 import { query } from "./db";
@@ -38,10 +40,39 @@ async function withTimeout(fetchImpl: Fetch, url: string, init: RequestInit) {
 
 type SendResult = { ok: true; id: string } | { ok: false; error: string; skipped?: boolean };
 
-/** WhatsApp via Meta's Cloud API (direct, no reseller). Always an approved template (wa-templates.ts). */
+/** WhatsApp: Meta Cloud API when its keys are set, otherwise Twilio (ADR-015). */
 export async function sendWhatsApp(to: string, msg: Message, env: Env = process.env, fetchImpl: Fetch = fetch): Promise<SendResult> {
-  const token = env["WHATSAPP_ACCESS_TOKEN"], phoneId = env["WHATSAPP_PHONE_NUMBER_ID"];
-  if (!token || !phoneId) return { ok: false, error: "WhatsApp not configured", skipped: true };
+  if (env["WHATSAPP_ACCESS_TOKEN"] && env["WHATSAPP_PHONE_NUMBER_ID"]) return sendWhatsAppMeta(to, msg, env, fetchImpl);
+  if (env["TWILIO_ACCOUNT_SID"] && env["TWILIO_AUTH_TOKEN"] && env["TWILIO_WHATSAPP_FROM"]) return sendWhatsAppTwilio(to, msg, env, fetchImpl);
+  return { ok: false, error: "WhatsApp not configured", skipped: true };
+}
+
+/** Twilio: the approved Content template (TWILIO_WA_CONTENT_<TEMPLATE> = HX…) when set; otherwise
+ *  free text, which only works in the sandbox / within 24 h of the person's last message. */
+async function sendWhatsAppTwilio(to: string, msg: Message, env: Env, fetchImpl: Fetch): Promise<SendResult> {
+  const sid = env["TWILIO_ACCOUNT_SID"]!, token = env["TWILIO_AUTH_TOKEN"]!, from = env["TWILIO_WHATSAPP_FROM"]!;
+  const form = new URLSearchParams({ From: from.startsWith("whatsapp:") ? from : `whatsapp:${from}`, To: `whatsapp:${to.replace(/[^\d+]/g, "")}` });
+  const content = msg.wa && env[`TWILIO_WA_CONTENT_${msg.wa.template.toUpperCase()}`];
+  if (content && msg.wa) {
+    form.set("ContentSid", content);
+    form.set("ContentVariables", JSON.stringify(Object.fromEntries(msg.wa.params.map((p, i) => [String(i + 1), p]))));
+  } else form.set("Body", msg.body);
+  try {
+    const res = await withTimeout(fetchImpl, `${override(env, "TWILIO_API_BASE_URL", "https://api.twilio.com")}/2010-04-01/Accounts/${sid}/Messages.json`, {
+      method: "POST",
+      headers: { Authorization: "Basic " + btoa(`${sid}:${token}`), "Content-Type": "application/x-www-form-urlencoded" },
+      body: form.toString(),
+    });
+    const data = (await res.json().catch(() => ({}))) as { sid?: string; message?: string; code?: number };
+    return res.ok && data.sid ? { ok: true, id: data.sid } : { ok: false, error: `Twilio ${data.code ?? res.status}: ${data.message ?? "send failed"}` };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "network error" };
+  }
+}
+
+/** Meta Cloud API (direct, no reseller). Always an approved template (wa-templates.ts). */
+async function sendWhatsAppMeta(to: string, msg: Message, env: Env, fetchImpl: Fetch): Promise<SendResult> {
+  const token = env["WHATSAPP_ACCESS_TOKEN"]!, phoneId = env["WHATSAPP_PHONE_NUMBER_ID"]!;
   if (!msg.wa) return { ok: false, error: "No WhatsApp template for this message", skipped: true };
   const version = env["WHATSAPP_GRAPH_VERSION"] || "v23.0";
   try {

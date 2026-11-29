@@ -94,8 +94,8 @@ typecheck `npx tsc --noEmit`.
   `src/lib/phone.ts` `normalizePhone`.
 - **Notifications (ADR-012):** `src/server/notify.ts` (`notifyStaff`, `notifyFamily`; never throws;
   logs to `notifications`), wording in `src/lib/notify-messages.ts`. Family messages only after
-  portal consent + per-contact prefs (`notify_daily`, `notify_incidents`). WhatsApp = Meta Cloud
-  API with approved templates from `src/lib/wa-templates.ts` (ADR-014); Twilio = SMS codes only.
+  portal consent + per-contact prefs (`notify_daily`, `notify_incidents`). WhatsApp templates in
+  `src/lib/wa-templates.ts`; provider = Meta Cloud API if its keys are set, else Twilio (ADR-015).
 - **Local testing gotcha:** the Vite/Nitro dev server reads `.env.local` itself. To run with fake
   providers, park `.env.local`, export a scratchpad test env, run `npx vite dev`, then restore
   `.env.local` immediately.

@@ -110,9 +110,10 @@ Env: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID`
   staff tagged "from family" and run on the SOP's 2 h / 48 h deadlines.
 - Server functions: `src/lib/api/family.ts`. Footer link "Family portal" on the homepage.
 
-## Notifications (ADR-012, ADR-014)
+## Notifications (ADR-012, ADR-014, ADR-015)
 
-`src/server/notify.ts` sends **WhatsApp** (Meta Cloud API directly — Twilio is only for SMS sign-in codes) and
+`src/server/notify.ts` sends **WhatsApp** (Twilio now; Meta Cloud API directly is built in and
+used automatically once `WHATSAPP_ACCESS_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID` are set) and
 **email** (Resend); wording lives in `src/lib/notify-messages.ts`. Every attempt is a row in
 `notifications` (`sent` / `failed` + reason / `skipped` when a channel isn't configured) and a
 failure never blocks the action that caused it.
@@ -124,14 +125,21 @@ failure never blocks the action that caused it.
 | Red/Amber incident (not Green) | Family contacts who consented in the portal and keep "Incident alerts" on — kind only, never staff notes |
 | Daily care log saved | Family contacts who consented and keep "Daily care report" on |
 
-Env: `RESEND_API_KEY`, `NOTIFY_EMAIL_FROM`, `STAFF_ALERT_EMAILS`, `WHATSAPP_ACCESS_TOKEN`,
-`WHATSAPP_PHONE_NUMBER_ID`, `STAFF_ALERT_WHATSAPP`, `APP_BASE_URL` (falls back to Vercel's
-production URL); optional `WHATSAPP_TEMPLATE_LANG` (default `en`), `WHATSAPP_GRAPH_VERSION`
-(default `v23.0`). Every WhatsApp is an approved **template** — texts in
-`src/lib/wa-templates.ts`, filled by `notify-messages.ts`. Submit/check approval with
-`bun run wa:templates` (needs `WHATSAPP_BUSINESS_ACCOUNT_ID`). To change approved wording, add a
-new template name (e.g. `_v2`) and resubmit. Local-test overrides `WHATSAPP_API_BASE_URL`,
-`RESEND_BASE_URL` are ignored in production.
+Env (email): `RESEND_API_KEY`, `NOTIFY_EMAIL_FROM`, `STAFF_ALERT_EMAILS`, `APP_BASE_URL` (falls
+back to Vercel's production URL). Staff WhatsApp numbers: `STAFF_ALERT_WHATSAPP`.
+
+WhatsApp templates (texts) live in `src/lib/wa-templates.ts`, filled by `notify-messages.ts`.
+To change approved wording, add a new template name (e.g. `_v2`) and resubmit.
+- **Twilio (current):** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM`, and
+  `TWILIO_WA_CONTENT_<TEMPLATE>` = approved Content SIDs. `bun run wa:twilio-templates` creates
+  the templates in Twilio, submits them for WhatsApp approval and prints status + env lines.
+  Without a Content SID the message goes as free text (sandbox / 24 h window only).
+- **Meta direct (later):** `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`; optional
+  `WHATSAPP_TEMPLATE_LANG` (default `en`), `WHATSAPP_GRAPH_VERSION` (default `v23.0`).
+  `bun run wa:templates` submits the templates (needs `WHATSAPP_BUSINESS_ACCOUNT_ID`).
+
+Local-test overrides `TWILIO_API_BASE_URL`, `WHATSAPP_API_BASE_URL`, `RESEND_BASE_URL` are ignored
+in production.
 
 ## Business settings
 
@@ -223,8 +231,8 @@ the tests assert ten distinct entries and the weekly schedule.
 ## Open items
 
 1. **Go-live for messaging** — email alerts are live (Resend). Remaining: upgrade Twilio from
-   Trial (SMS sign-in codes), and set up WhatsApp on Meta's Cloud API (Rama Cares business
-   portfolio, phone number, permanent token) then `bun run wa:templates`.
+   Trial, register the Rama Cares WhatsApp sender in Twilio (templates already submitted via
+   `bun run wa:twilio-templates`). Sandbox testing works meanwhile.
 2. **Caregiver search + booking** — a "find care by area/PIN with a map" flow was built and
    then explicitly rolled back at the owner's request (`3a7957f`); it is not in the app. Any
    future version must still respect the assessment gate: searching is fine, confirming a

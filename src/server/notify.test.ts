@@ -4,6 +4,7 @@ import { baseUrl, sendEmail, sendWhatsApp, staffTargets } from "./notify";
 const msg = { subject: "S", body: "Hello", wa: { template: "rama_daily_report" as const, params: ["Gopal", "27 Nov"] } };
 const ok = (body: object, status = 201) => vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }));
 const wa = { WHATSAPP_ACCESS_TOKEN: "tok", WHATSAPP_PHONE_NUMBER_ID: "123" };
+const tw = { TWILIO_ACCOUNT_SID: "ACx", TWILIO_AUTH_TOKEN: "t", TWILIO_WHATSAPP_FROM: "whatsapp:+14155238886" };
 
 describe("notification channels", () => {
   it("skips (doesn't fail) when a channel isn't configured or a message has no template", async () => {
@@ -24,6 +25,27 @@ describe("notification channels", () => {
         components: [{ type: "body", parameters: [{ type: "text", text: "Gopal" }, { type: "text", text: "27 Nov" }] }],
       },
     });
+  });
+  it("uses Twilio when Meta isn't set up: approved Content template if configured, else free text", async () => {
+    const f = ok({ sid: "SM1" });
+    expect(await sendWhatsApp("+91 90000 00000", msg, tw, f)).toEqual({ ok: true, id: "SM1" });
+    const free = new URLSearchParams(f.mock.calls[0]![1].body);
+    expect(f.mock.calls[0]![0]).toBe("https://api.twilio.com/2010-04-01/Accounts/ACx/Messages.json");
+    expect(free.get("To")).toBe("whatsapp:+919000000000");
+    expect(free.get("Body")).toBe("Hello");
+    const g = ok({ sid: "SM2" });
+    await sendWhatsApp("+919000000000", msg, { ...tw, TWILIO_WA_CONTENT_RAMA_DAILY_REPORT: "HX1" }, g);
+    const t = new URLSearchParams(g.mock.calls[0]![1].body);
+    expect(t.get("ContentSid")).toBe("HX1");
+    expect(JSON.parse(t.get("ContentVariables")!)).toEqual({ 1: "Gopal", 2: "27 Nov" });
+    expect(t.get("Body")).toBeNull();
+    expect(await sendWhatsApp("+91900", msg, tw, ok({ code: 63016, message: "outside window" }, 400)))
+      .toEqual({ ok: false, error: "Twilio 63016: outside window" });
+  });
+  it("prefers Meta when both providers are configured", async () => {
+    const f = ok({ messages: [{ id: "wamid.2" }] }, 200);
+    expect(await sendWhatsApp("+919000000000", msg, { ...tw, ...wa }, f)).toEqual({ ok: true, id: "wamid.2" });
+    expect(f.mock.calls[0]![0]).toContain("graph.facebook.com");
   });
   it("reports Meta and Resend errors with the provider's reason", async () => {
     expect(await sendWhatsApp("+91900", msg, wa, ok({ error: { code: 132001, message: "Template name does not exist" } }, 400)))

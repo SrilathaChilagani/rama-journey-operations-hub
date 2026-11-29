@@ -194,7 +194,7 @@
 
 ## ADR-014: WhatsApp via Meta Cloud API directly; Twilio only for SMS codes
 - **Date:** 2026-11-28
-- **Status:** Accepted (supersedes the WhatsApp part of ADR-012)
+- **Status:** Deferred by ADR-015 (code kept; becomes active when Meta keys are set)
 - **Context:** Twilio adds its own per-message fee (≈ $0.005, sent or received) on top of Meta's
   charge — several times Meta's India utility rate (≈ ₹0.115). Owner chose to avoid the markup.
 - **Decision:** `sendWhatsApp` calls Meta's Graph API (`/{phone-number-id}/messages`) with a
@@ -207,3 +207,19 @@
 - **Consequences:** Owner must set up a Rama Cares Meta Business portfolio, WhatsApp Business
   Account, phone number and token. Changing approved wording needs a new template name. No
   inbound webhook yet (replies from families aren't read by the app).
+
+## ADR-015: WhatsApp through Twilio for now; Meta direct kept as an automatic switch
+- **Date:** 2026-11-28
+- **Status:** Accepted
+- **Context:** Going direct to Meta needs the owner to create a personal Facebook account, a
+  business portfolio, app, system-user token and payment setup. Owner prefers Twilio for now.
+- **Decision:** `sendWhatsApp` picks Meta if `WHATSAPP_ACCESS_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID`
+  are set, otherwise Twilio. Twilio sends the approved Content template
+  (`TWILIO_WA_CONTENT_<TEMPLATE>`) with numbered variables from the same `wa-templates.ts`, or free
+  text when no Content SID is set (sandbox). `scripts/twilio-wa-templates.ts` creates/submits the
+  templates. The four templates were created and submitted on 2026-11-28.
+- **Alternatives considered:** Meta direct now (owner setup burden); revert to the old
+  single-variable Twilio template (Meta rejects line breaks in variables).
+- **Consequences:** Twilio's per-message fee applies until a switch to Meta. A real Rama Cares
+  WhatsApp sender in Twilio still goes through Meta's sign-up (Facebook login + business
+  portfolio) and needs the Twilio upgrade; the sandbox needs no Facebook account.

@@ -3,7 +3,7 @@
 > Source of truth for project status and the log of every change the user requests.
 > Update at the end of every session. Newest dated section at the bottom of "Done".
 
-Last updated: 2026-11-28 — Claude Code (WhatsApp moved to Meta Cloud API; Sentry + email live)
+Last updated: 2026-11-28 — Claude Code (WhatsApp via Twilio for now, Meta switch kept; Sentry + email live)
 
 ## ✅ Done / Working
 ### 2026-11-23
@@ -102,12 +102,17 @@ Last updated: 2026-11-28 — Claude Code (WhatsApp moved to Meta Cloud API; Sent
   processor. `.env.local` placeholders `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`,
   `WHATSAPP_BUSINESS_ACCOUNT_ID` (replaced `TWILIO_WHATSAPP_FROM`). Sentry test fixed to ignore a
   real DSN in `.env.local`. 51 tests pass; typecheck + build clean.
+- **WhatsApp back on Twilio for now (ADR-015):** provider auto-select (Meta if its keys set, else
+  Twilio). Twilio sends approved Content templates (`TWILIO_WA_CONTENT_*`) or free text in the
+  sandbox. `bun run wa:twilio-templates` created the 4 templates in the Rama Cares subaccount and
+  submitted them to WhatsApp (status "received", UTILITY); Content SIDs saved in `.env.local`
+  (not yet in Vercel). 53 tests pass.
 
 ## 🐞 Known Issues / Limitations
 - Twilio subaccount (renamed Ourspace → "Rama Cares") is a **Trial**: SMS only to numbers verified in
   that subaccount (none yet). Upgrade before staff go live. Owner's number verified (trial) and on file → owner now needs SMS code.
 - Twilio trial: family portal codes only reach numbers verified in the Rama Cares subaccount.
-- WhatsApp env vars (`WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `STAFF_ALERT_WHATSAPP`) empty → no WhatsApp yet; templates not yet submitted to Meta. Email alerts work.
+- WhatsApp: `TWILIO_WHATSAPP_FROM` + `STAFF_ALERT_WHATSAPP` empty → no WhatsApp yet. Templates submitted (Twilio) — approval final once a Rama Cares sender exists. Sandbox can't send templates, only free text within 24 h of the recipient's last message (and sandbox membership lapses after ~3 days idle).
 - No inbound WhatsApp webhook — family replies on WhatsApp aren't seen by the app.
 - Resend API key is send-only (can't list domains) — fine for the app.
 - No automatic retry for failed notifications.
@@ -124,8 +129,9 @@ Last updated: 2026-11-28 — Claude Code (WhatsApp moved to Meta Cloud API; Sent
   as `env -u VERCEL_TOKEN vercel …` (or remove it from the profile).
 
 ## 📋 Next Up (open items from README)
-1. **Messaging go-live** — ~~Resend~~ done 2026-11-28; Twilio upgrade (SMS codes only); WhatsApp on
-   Meta Cloud API: Rama Cares business portfolio + WABA + number + permanent token → `bun run wa:templates`.
+1. **Messaging go-live** — ~~Resend~~ done 2026-11-28. Twilio upgrade; WhatsApp sandbox test; then
+   register the Rama Cares WhatsApp sender in Twilio (needs Facebook login + Meta business portfolio
+   in Meta's sign-up), copy `TWILIO_WA_CONTENT_*` + sender to Vercel. Meta direct later (ADR-014).
 1b. **Owner config** — privacy contact fields in `site-config.ts`. (Sentry done 2026-11-28.)
 2. **Caregiver search + booking** — only if owner asks again; must respect assessment gate.
 3. **Prices and pay** — still `[TO SET]`.
@@ -158,4 +164,5 @@ Last updated: 2026-11-28 — Claude Code (WhatsApp moved to Meta Cloud API; Sent
 | 2026-11-28 | Connect domain ramacares.in (Hostinger) to Vercel | Done — DNS at Hostinger (A @ 76.76.21.21, CNAME www); HTTPS live; www 308-redirects to ramacares.in; `APP_BASE_URL` set | Vercel domains |
 | 2026-11-28 | Email alerts set up — check and turn on | Done — keys in Vercel, redeployed, live enquiry email sent | Vercel env |
 | 2026-11-28 | Set up Sentry for Rama Cares (separate project in existing account) — do all steps | Done — team + project created via API, alerts/scrubbing/domains/spike protection set, DSN in Vercel, live test events received | Sentry + Vercel env |
-| 2026-11-28 | WhatsApp via Meta Cloud API directly (not Twilio); Twilio kept only for SMS sign-in codes | Done (code) — awaiting owner's Meta setup + template approval | ADR-014, `src/server/notify.ts`, `src/lib/wa-templates.ts`, `scripts/wa-templates.ts` |
+| 2026-11-28 | WhatsApp via Meta Cloud API directly (not Twilio); Twilio kept only for SMS sign-in codes | Done (code), deferred — owner chose Twilio for now (ADR-015); Meta path kicks in when its keys are set | ADR-014, `src/server/notify.ts`, `src/lib/wa-templates.ts`, `scripts/wa-templates.ts` |
+| 2026-11-28 | WhatsApp through Twilio for now (Meta direct kept for later) | Done (code + templates submitted) — awaiting sandbox join / sender | ADR-015, `src/server/notify.ts`, `scripts/twilio-wa-templates.ts` |
