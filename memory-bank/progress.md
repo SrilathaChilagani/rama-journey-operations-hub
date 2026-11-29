@@ -3,7 +3,7 @@
 > Source of truth for project status and the log of every change the user requests.
 > Update at the end of every session. Newest dated section at the bottom of "Done".
 
-Last updated: 2026-11-29 — Claude Code (mobile booking implemented in Lovable)
+Last updated: 2026-11-29 — Claude Code (audit-log implementation in Lovable; live activation pending)
 
 ## ✅ Done / Working
 ### 2026-11-23
@@ -110,14 +110,25 @@ Last updated: 2026-11-29 — Claude Code (mobile booking implemented in Lovable)
 
 ### 2026-11-29
 - Staff sign-in confirmed already built (`8e451c9`); no replacement authentication added.
+- Mobile booking implementation saved as `2af422b` (Lovable); reconciled at audit-log task start.
 - Mobile assessment booking: care/contact/review steps, shared enquiry validation, editable review,
   preserved details on back/retry, larger touch targets, phone-friendly inputs and a mobile booking bar.
   Existing submitEnquiry API, staff workflows and assessment gate unchanged. 19 targeted tests pass;
   browser checks at 320/375/843/1280 px found no overflow or page errors; preview build OK.
 - Actual preview submission reached the existing error/retry state: DATABASE_URL is unavailable in
   this sandbox. Database save/readback was not verified; success/retry tested with a mocked API only.
+- Admin audit implementation: append-only migration 007, server-generated sign-in outcomes and
+  important console/staff-account changes, atomic mutation+event SQL, strict metadata allowlist,
+  admin-only /audit with staff/category/action/outcome/date filters, keyset pagination and retry.
+  Default-off STAFF_AUDIT_ENABLED rollout switch protects existing Vercel sign-ins until migration.
+  Real PostgreSQL tests run in isolated PGlite; signed-out mobile/desktop gate checked in browser.
+  All 79 regression tests pass, including 23 audit-specific tests; latest preview build OK.
+  Production migration/activation and real signed-in browser readback remain unverified: no database
+  credentials available in sandbox. README and ADR-016 cover activation and coverage.
 
 ## 🐞 Known Issues / Limitations
+- Audit recording is not live until migration 007 is applied to Rama Cares DB and
+  STAFF_AUDIT_ENABLED=true is set on Vercel followed by redeploy; do not claim historical coverage.
 - This Lovable sandbox has no DATABASE_URL; booking saves must be verified on the configured Vercel deployment.
 - Twilio subaccount (renamed Ourspace → "Rama Cares") is a **Trial**: SMS only to numbers verified in
   that subaccount (none yet). Upgrade before staff go live. Owner's number verified (trial) and on file → owner now needs SMS code.
@@ -139,6 +150,8 @@ Last updated: 2026-11-29 — Claude Code (mobile booking implemented in Lovable)
   as `env -u VERCEL_TOKEN vercel …` (or remove it from the profile).
 
 ## 📋 Next Up (open items from README)
+0. **Audit activation** — apply migration 007, set STAFF_AUDIT_ENABLED=true on Vercel, redeploy;
+   sign in as admin, make a console change and verify audit readback/filters. Needs existing DB access.
 1. **Messaging go-live** — ~~Resend~~ done 2026-11-28. Twilio upgrade; WhatsApp sandbox test; then
    register the Rama Cares WhatsApp sender in Twilio (needs Facebook login + Meta business portfolio
    in Meta's sign-up), copy `TWILIO_WA_CONTENT_*` + sender to Vercel. Meta direct later (ADR-014).
@@ -178,3 +191,4 @@ Last updated: 2026-11-29 — Claude Code (mobile booking implemented in Lovable)
 | 2026-11-28 | WhatsApp through Twilio for now (Meta direct kept for later) | Done (code + templates submitted) — awaiting sandbox join / sender | ADR-015, `src/server/notify.ts`, `scripts/twilio-wa-templates.ts` |
 | 2026-11-29 | Check whether Claude had already built staff sign-in before creating it | Done — already built (`ca03234`, `c9d24b3`, `3cb1832`); `/console` verified to show the sign-in gate when signed out; nothing new created | — |
 | 2026-11-29 | Build mobile-friendly booking | Done — UI/tests verified; database readback unavailable in this sandbox | `src/components/rc/AssessmentBooking.tsx`, booking tests, homepage and scoped styles |
+| 2026-11-29 | Add admin audit log for staff sign-ins, failed login attempts and important console changes with filters | In progress — implementation/tests done; live migration/activation blocked by missing database credentials | ADR-016; migration 007; src/server/audit.ts; src/lib/api/audit.ts; src/routes/audit.tsx; auth/console hooks |

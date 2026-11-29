@@ -44,6 +44,7 @@ typecheck `npx tsc --noEmit`.
 | `/enquiries` | `src/routes/enquiries.tsx` |
 | `/notifications` | `src/routes/notifications.tsx` |
 | `/staff` (admins only) | `src/routes/staff.tsx` |
+| `/audit` (admins only) | `src/routes/audit.tsx` |
 | `/family` (family portal) | `src/routes/family.tsx` |
 | `/privacy` (public) | `src/routes/privacy.tsx` |
 
@@ -75,6 +76,14 @@ typecheck `npx tsc --noEmit`.
 - No secrets in the repo; AI calls via Lovable gateway, `LOVABLE_API_KEY` never in browser code.
 
 ## Security posture (current)
+- **Audit history (ADR-016):** `src/server/audit.ts` holds recordAudit/auditedQuery/readAudit;
+  `src/lib/audit.ts` holds metadata and filter schemas. `src/lib/api/audit.ts` re-checks admin
+  access through readAudit. Mutation + event are atomic CTE writes. Migration 007 is required
+  before enabling STAFF_AUDIT_ENABLED=true; default-off deployment preserves existing sign-ins
+  and saves. Once enabled writes fail closed. Append-only trigger blocks update/delete/truncate. Events omit credentials
+  and clinical values; unknown emails are fingerprints. /audit uses React Query pagination
+  behind StaffGate without loading unrelated console data (AppShell loadConsoleData=false).
+  PGlite is dev-only, used for real SQL tests without needing production credentials.
 - Staff console behind real sign-in (password + SMS code, ADR-008/009); all data in Neon (ADR-010).
 - **Refusals vs faults (ADR-013):** throw `Refusal` (`src/lib/errors.ts`) for expected "no"s
   (not signed in, SOP rule, missing record) — shown to the user, never sent to Sentry. Anything

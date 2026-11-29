@@ -6,6 +6,7 @@ import { passwordProblem, staffChangeBlockReason, type Role } from "@/lib/staff-
 import { requireStaff, type Staff } from "./auth";
 import { query } from "./db";
 import { hashPassword } from "./password";
+import { auditedQuery } from "./audit";
 
 export type StaffRow = {
   id: string;
@@ -47,7 +48,7 @@ export async function listStaffUsers(): Promise<StaffRow[]> {
 }
 
 export async function createStaffUser(d: { email: string; name: string; role: Role; phone: string; password: string }): Promise<AdminResult> {
-  await requireAdmin();
+  const me = await requireAdmin();
   const pw = passwordProblem(d.password);
   if (pw) return { ok: false, error: pw };
   const p = phoneOrError(d.phone);
@@ -55,17 +56,18 @@ export async function createStaffUser(d: { email: string; name: string; role: Ro
   const email = d.email.trim().toLowerCase();
   const exists = await query(`select 1 from staff_users where email = $1`, [email]);
   if (exists.length) return { ok: false, error: "A login with this email already exists. Turn it back on or reset its password instead." };
-  await query(
-    `insert into staff_users (email, name, role, phone, password_hash) values ($1, $2, $3, $4, $5)`,
+  await auditedQuery(
+    `insert into staff_users (email, name, role, phone, password_hash) values ($1, $2, $3, $4, $5) returning id`,
     [email, d.name.trim(), d.role, p.phone, await hashPassword(d.password)],
+    { actor: me, action: "staff.created", targetType: "staff" },
   );
   return { ok: true };
 }
 
 export async function updateStaffUser(d: { id: string; name: string; role: Role; phone: string; active: boolean }): Promise<AdminResult> {
   const me = await requireAdmin();
-  const [target] = await query<{ role: Role; active: boolean; phone: string | null }>(
-    `select role, active, phone from staff_users where id = $1`, [d.id],
+  const [target] = await query<{ name: string; role: Role; active: boolean; phone: string | null }>(
+    `select name, role, active, phone from staff_users where id = $1`, [d.id],
   );
   if (!target) return { ok: false, error: "That login no longer exists." };
   const [{ n }] = (await query<{ n: number }>(`select count(*)::int as n from staff_users where role = 'admin' and active`)) as [{ n: number }];
@@ -79,9 +81,15 @@ export async function updateStaffUser(d: { id: string; name: string; role: Role;
   if (blocked) return { ok: false, error: blocked };
   const p = phoneOrError(d.phone);
   if ("error" in p) return { ok: false, error: p.error };
-  await query(
-    `update staff_users set name = $2, role = $3, phone = $4, active = $5 where id = $1`,
+  const fields: ("name" | "role" | "phone" | "active")[] = [];
+  if (target.name !== d.name.trim()) fields.push("name");
+  if (target.role !== d.role) fields.push("role");
+  if (target.phone !== p.phone) fields.push("phone");
+  if (target.active !== d.active) fields.push("active");
+  await auditedQuery(
+    `update staff_users set name = $2, role = $3, phone = $4, active = $5 where id = $1 returning id`,
     [d.id, d.name.trim(), d.role, p.phone, d.active],
+    { actor: me, action: "staff.updated", targetType: "staff", details: { fields } },
   );
   if (!d.active) await signOutEverywhere(d.id);
   // A new phone must prove itself with a fresh SMS code on every device.
@@ -90,12 +98,13 @@ export async function updateStaffUser(d: { id: string; name: string; role: Role;
 }
 
 export async function resetStaffPassword(d: { id: string; password: string }): Promise<AdminResult> {
-  await requireAdmin();
+  const me = await requireAdmin();
   const pw = passwordProblem(d.password);
   if (pw) return { ok: false, error: pw };
-  const rows = await query(
+  const rows = await auditedQuery(
     `update staff_users set password_hash = $2, failed_attempts = 0, locked_until = null where id = $1 returning id`,
     [d.id, await hashPassword(d.password)],
+    { actor: me, action: "staff.password_reset", targetType: "staff" },
   );
   if (!rows.length) return { ok: false, error: "That login no longer exists." };
   await signOutEverywhere(d.id);

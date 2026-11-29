@@ -223,3 +223,24 @@
 - **Consequences:** Twilio's per-message fee applies until a switch to Meta. A real Rama Cares
   WhatsApp sender in Twilio still goes through Meta's sign-up (Facebook login + business
   portfolio) and needs the Twilio upgrade; the sandbox needs no Facebook account.
+
+## ADR-016: Server-generated append-only staff audit history
+- **Date:** 2026-11-29
+- **Status:** Accepted (migration pending in the production database)
+- **Context:** Owner requested staff sign-ins, failed login attempts and important console
+  changes with filters for admins. Existing database and cookie staff auth remain authoritative.
+- **Decision:** Migration 007 adds audit_events. Server mutations and completed sign-ins use
+  auditedQuery (one data-modifying CTE for the save and audit insert); authentication failures
+  use recordAudit. Audit writes fail closed; failed inserts roll back their paired mutation.
+  An explicit STAFF_AUDIT_ENABLED rollout flag stays off until migration 007 is applied;
+  sign-ins and console actions retain existing behavior before activation. Admin-only reads
+  re-check the current session and role; /audit has server-side filters and
+  50-row timestamp/ID keyset pages. Dates use Asia/Kolkata. A trigger rejects update/delete/truncate.
+  Metadata is a strict allowlist of field names and fixed reason/method codes; no credentials,
+  health notes or patient contact values. Unknown attempted emails are SHA-256 fingerprints.
+- **Alternatives considered:** browser-generated logs (forgeable), best-effort writes (gaps),
+  separate external archive (outside request), full before/after patient snapshots (privacy risk).
+- **Consequences:** Apply migration 007, then set STAFF_AUDIT_ENABLED=true and redeploy. History starts at activation,
+  not retroactively. A privileged database owner could disable the append-only trigger. No
+  retention policy invented. PGlite is a dev-only dependency for isolated SQL regression tests;
+  production runtime continues using the existing database helper.

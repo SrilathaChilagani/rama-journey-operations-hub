@@ -3,3 +3,10 @@
 - [x] Make booking easy to reach and use on phones without changing staff operations.
 - [x] Verify mobile/desktop presentation, validation/retry flows, tests and handoff record.
 - [ ] Verify database save/readback on Vercel — blocked by missing DATABASE_URL in this sandbox.
+
+# Admin audit log
+- [x] Add durable, append-only events and atomic console-change auditing.
+- [x] Record staff sign-in outcomes and staff-account changes without credentials or health details.
+- [x] Add admin-only review with staff, category, action, outcome and date filters.
+- [x] Test server security/recording/filters in isolated PostgreSQL, admin UI with mocked RPC, and signed-out browser gate; document activation.
+- [ ] Apply migration 007, enable STAFF_AUDIT_ENABLED on Vercel and verify signed-in browser readback — blocked by missing existing database credentials.

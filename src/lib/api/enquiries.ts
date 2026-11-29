@@ -7,6 +7,7 @@ import { requireStaff } from "@/server/auth";
 import { query } from "@/server/db";
 import { enquiryAlert } from "@/lib/notify-messages";
 import { baseUrl, notifyStaff } from "@/server/notify";
+import { auditedQuery } from "@/server/audit";
 
 export type SubmitResult = { ok: true; repeat?: boolean } | { ok: false; reason: "too-many" };
 
@@ -61,7 +62,8 @@ export const listEnquiries = createServerFn({ method: "GET" }).handler(async () 
 export const setEnquiryStatus = createServerFn({ method: "POST" })
   .validator(z.object({ id: z.string().uuid(), status: z.enum(["new", "contacted", "closed"]) }))
   .handler(async ({ data }) => {
-    await requireStaff();
-    await query(`update enquiries set status = $2, updated_at = now() where id = $1`, [data.id, data.status]);
+    const staff = await requireStaff();
+    await auditedQuery(`update enquiries set status = $2, updated_at = now() where id = $1 returning id`, [data.id, data.status],
+      { actor: staff, action: "enquiry.status_changed", targetType: "enquiry", details: { fields: ["status"] } });
     return { ok: true as const };
   });

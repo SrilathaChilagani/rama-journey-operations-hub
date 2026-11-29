@@ -8,6 +8,7 @@ import { deleteCookie, getCookie, setCookie } from "@tanstack/react-start/server
 import { query } from "./db";
 import { DUMMY_HASH, verifyPassword } from "./password";
 import { checkSmsCode, maskPhone, sendSmsCode, verifyConfig } from "./twilio";
+import { auditedQuery, loginFingerprint, recordAudit } from "./audit";
 
 export const SESSION_COOKIE = "rc_staff";
 const CHALLENGE_COOKIE = "rc_challenge";
@@ -66,12 +67,13 @@ export async function requireStaff(): Promise<Staff> {
   return staff;
 }
 
-async function startSession(user: Staff): Promise<{ status: "signed-in"; staff: Staff }> {
+async function startSession(user: Staff, method: "password" | "trusted_device" | "sms"): Promise<{ status: "signed-in"; staff: Staff }> {
   const token = newToken();
-  await query(
+  await auditedQuery(
     `insert into staff_sessions (token_hash, user_id, expires_at)
-     values ($1, $2, now() + make_interval(days => $3))`,
+     values ($1, $2, now() + make_interval(days => $3)) returning user_id as id`,
     [sha256(token), user.id, SESSION_DAYS],
+    { actor: user, action: "staff.sign_in", targetType: "staff", targetId: user.id, details: { method } },
   );
   await query(`delete from staff_sessions where expires_at < now()`);
   setCookie(SESSION_COOKIE, token, cookieOpts(SESSION_DAYS * 86400));
@@ -97,24 +99,33 @@ export async function login(email: string, password: string): Promise<LoginResul
   );
   const user = rows[0];
   const valid = await verifyPassword(password, user?.password_hash ?? DUMMY_HASH);
-  if (!user) return { status: "error", reason: "invalid" };
-  if (user.locked) return { status: "error", reason: "locked" };
+  if (!user) {
+    await recordAudit({ actor: null, action: "staff.sign_in_failed", outcome: "failure", targetType: "staff", loginKey: loginFingerprint(email), details: { reason: "invalid_credentials" } });
+    return { status: "error", reason: "invalid" };
+  }
+  if (user.locked) {
+    await recordAudit({ actor: user, action: "staff.sign_in_failed", outcome: "failure", targetType: "staff", targetId: user.id, details: { reason: "locked" } });
+    return { status: "error", reason: "locked" };
+  }
   if (!valid) {
-    await query(
+    await auditedQuery(
       `update staff_users
           set failed_attempts = failed_attempts + 1,
               locked_until = case when failed_attempts + 1 >= $2
                                   then now() + make_interval(mins => $3) end
-        where id = $1`,
+        where id = $1 returning id`,
       [user.id, MAX_FAILED, LOCK_MINUTES],
+      { actor: user, action: "staff.sign_in_failed", outcome: "failure", targetType: "staff", details: { reason: "invalid_credentials" } },
     );
     return { status: "error", reason: "invalid" };
   }
   await query(`update staff_users set failed_attempts = 0, locked_until = null where id = $1`, [user.id]);
 
   // No phone on file yet → password only. Phone on file → SMS step is required (fail closed).
-  if (!user.phone || (await deviceIsTrusted(user.id))) return startSession(user);
+  if (!user.phone) return startSession(user, "password");
+  if (await deviceIsTrusted(user.id)) return startSession(user, "trusted_device");
   if (!verifyConfig() || !(await sendSmsCode(user.phone))) {
+    await recordAudit({ actor: user, action: "staff.sign_in_failed", outcome: "failure", targetType: "staff", targetId: user.id, details: { reason: "sms_unavailable" } });
     return { status: "error", reason: "sms-unavailable" };
   }
   const token = newToken();
@@ -157,11 +168,13 @@ async function endChallenge(tokenHash: string) {
 export async function verifyCode(code: string, rememberDevice: boolean): Promise<CodeResult> {
   const c = await pendingChallenge();
   if (!c || c.attempts >= MAX_CODE_ATTEMPTS) {
+    await recordAudit({ actor: c, action: "staff.sign_in_failed", outcome: "failure", targetType: "staff", details: { reason: "expired_code" } });
     if (c) await endChallenge(c.token_hash);
     return { status: "error", reason: "expired" };
   }
   await query(`update staff_login_challenges set attempts = attempts + 1 where token_hash = $1`, [c.token_hash]);
-  if (!(await checkSmsCode(c.phone!, code))) {
+  if (!c.phone || !(await checkSmsCode(c.phone, code))) {
+    await recordAudit({ actor: c, action: "staff.sign_in_failed", outcome: "failure", targetType: "staff", targetId: c.id, details: { reason: "wrong_code" } });
     if (c.attempts + 1 >= MAX_CODE_ATTEMPTS) {
       await endChallenge(c.token_hash);
       return { status: "error", reason: "expired" };
@@ -179,7 +192,7 @@ export async function verifyCode(code: string, rememberDevice: boolean): Promise
     await query(`delete from staff_trusted_devices where expires_at < now()`);
     setCookie(TRUSTED_COOKIE, token, cookieOpts(TRUSTED_DAYS * 86400));
   }
-  return startSession(c);
+  return startSession(c, "sms");
 }
 
 export async function resendCode(): Promise<ResendResult> {
@@ -187,17 +200,19 @@ export async function resendCode(): Promise<ResendResult> {
   if (!c) return { status: "error", reason: "expired" };
   if (c.sends >= MAX_SENDS) return { status: "error", reason: "too-many" };
   if (c.seconds_since_send < RESEND_SECONDS) return { status: "error", reason: "too-soon" };
-  if (!(await sendSmsCode(c.phone!))) return { status: "error", reason: "sms-unavailable" };
+  if (!c.phone || !(await sendSmsCode(c.phone))) return { status: "error", reason: "sms-unavailable" };
   await query(
     `update staff_login_challenges set sends = sends + 1, last_sent_at = now() where token_hash = $1`,
     [c.token_hash],
   );
-  return { status: "code-sent", phoneHint: maskPhone(c.phone!) };
+  return { status: "code-sent", phoneHint: maskPhone(c.phone) };
 }
 
 export async function logout(): Promise<void> {
+  const actor = await currentStaff();
   const token = getCookie(SESSION_COOKIE);
-  if (token) await query(`delete from staff_sessions where token_hash = $1`, [sha256(token)]);
+  if (token && actor) await auditedQuery(`delete from staff_sessions where token_hash = $1 returning user_id as id`, [sha256(token)],
+    { actor, action: "staff.sign_out", targetType: "staff", targetId: actor.id });
   deleteCookie(SESSION_COOKIE, { path: "/" });
   // The trusted-device cookie is kept on purpose: signing out ≠ forgetting this device.
 }

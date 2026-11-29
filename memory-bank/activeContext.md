@@ -4,6 +4,12 @@
 > Session-state file for Claude Code.
 
 ## Current Focus
+- **2026-11-29:** Admin audit log implemented (ADR-016): sign-in outcomes and important staff
+  console changes, atomic save/event CTE, append-only database trigger, admin-only filters/pages.
+  Tests use isolated PostgreSQL/PGlite; browser gate checked on phone/desktop. Live activation
+  blocked by absent DATABASE_URL here. Code is safe to deploy with recording off by default.
+  Activate only after migration 007 by setting STAFF_AUDIT_ENABLED=true on Vercel and redeploying.
+  All 79 tests pass (23 audit-specific); latest preview build OK. No production migration applied.
 - **2026-11-29:** Mobile-friendly assessment booking completed: care/contact/review steps,
   back/edit/retry preserves input, shared enquiry validation, mobile booking bar. No scheduling,
   caregiver assignment, map, server or schema changes. 19 tests pass; 320/375/843/1280 px browser
@@ -27,6 +33,8 @@
 - Owner prefers no yes/no confirmations — proceed and finish.
 
 ## Next Action
+- Apply migration 007 in the existing Rama Cares database, enable STAFF_AUDIT_ENABLED on Vercel,
+  redeploy, then verify signed-in admin activity readback and non-admin refusal on the live site.
 - Verify an assessment request saves and appears in staff enquiries on the configured Vercel deployment.
 - When owner fills values: copy to Vercel (`env -u VERCEL_TOKEN vercel env add …`), redeploy,
   live-test WhatsApp.

@@ -201,6 +201,7 @@ const NAV = [
   { to: "/incidents", label: "Incidents & complaints" },
   { to: "/notifications", label: "Notifications" },
   { to: "/staff", label: "Staff logins", adminOnly: true },
+  { to: "/audit", label: "Audit log", adminOnly: true },
 ] as const;
 
 function Nav() {
@@ -218,7 +219,7 @@ function Nav() {
   );
 }
 
-export function AppShell({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
+export function AppShell({ title, subtitle, children, loadConsoleData = true }: { title: string; subtitle?: string; children: ReactNode; loadConsoleData?: boolean }) {
   return (
     <StaffGate>
     <div className="min-h-screen bg-background md:grid md:grid-cols-[240px_1fr]">
@@ -229,12 +230,12 @@ export function AppShell({ title, subtitle, children }: { title: string; subtitl
         <Link to="/" className="mt-8 block text-xs text-muted-foreground underline">← Patient website</Link>
         <SignedInAs />
       </aside>
-      <main className="p-5 md:p-10">
+      <main className="min-w-0 p-5 md:p-10">
         <button type="button" onClick={() => (window.history.length > 1 ? window.history.back() : (window.location.href = "/console"))}
           className="mb-4 text-sm text-muted-foreground hover:text-primary">← Back</button>
         <h1 className="font-display text-3xl text-foreground md:text-4xl">{title}</h1>
         {subtitle && <p className="mt-2 max-w-2xl text-muted-foreground">{subtitle}</p>}
-        <div className="mt-8"><ConsoleData>{children}</ConsoleData></div>
+        <div className="mt-8">{loadConsoleData ? <ConsoleData>{children}</ConsoleData> : children}</div>
       </main>
     </div>
     </StaffGate>

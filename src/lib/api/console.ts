@@ -9,6 +9,7 @@ import { normalizePhone } from "@/lib/phone";
 import type { ConsoleState } from "@/lib/store";
 import { requireStaff } from "@/server/auth";
 import { query } from "@/server/db";
+import { auditedQuery } from "@/server/audit";
 import { dailyReportMessage, incidentFamilyMessage } from "@/lib/notify-messages";
 import { baseUrl, notifyFamily } from "@/server/notify";
 
@@ -67,15 +68,15 @@ export const getConsole = createServerFn({ method: "GET" }).handler(async (): Pr
       careStart: iso(p.care_start), lastNurseVisit: iso(p.last_nurse_visit),
     })),
     shifts: shifts.map((l) => ({
-      id: l.id, patientId: l.patient_id, caregiverId: l.caregiver_id ?? "", date: iso(l.logged_at)!,
+      id: l.id, patientId: l.patient_id, caregiverId: l.caregiver_id ?? "", date: iso(l.logged_at) ?? "",
       bp: l.bp, spo2: l.spo2, meals: l.meals, meds: l.meds, mood: l.mood, notes: l.notes,
     })),
     incidents: incidents.map((i) => ({
       id: i.id, patientId: i.patient_id, severity: i.severity, kind: i.kind, description: i.description,
-      at: iso(i.occurred_at)!, resolved: i.resolved_at != null,
+      at: iso(i.occurred_at) ?? "", resolved: i.resolved_at != null,
     })),
     complaints: complaints.map((k) => ({
-      id: k.id, patientId: k.patient_id, text: k.text, at: iso(k.received_at)!,
+      id: k.id, patientId: k.patient_id, text: k.text, at: iso(k.received_at) ?? "",
       acknowledged: k.acknowledged_at != null, resolved: k.resolved_at != null,
       acknowledgedAt: iso(k.acknowledged_at), resolvedAt: iso(k.resolved_at), raisedBy: k.raised_by,
     })),
@@ -91,15 +92,18 @@ export const addCaregiver = createServerFn({ method: "POST" })
   .validator(z.object({ name: text(100).min(1), cadre: z.enum(CADRES), languages: text(200) }))
   .handler(async ({ data }) => {
     const staff = await requireStaff();
-    await query(`insert into caregivers (name, cadre, languages, created_by) values ($1, $2, $3, $4)`,
-      [data.name, data.cadre, data.languages, staff.id]);
+    await auditedQuery(
+      `insert into caregivers (name, cadre, languages, created_by) values ($1, $2, $3, $4) returning id`, [data.name, data.cadre, data.languages, staff.id],
+      { actor: staff, action: "caregiver.created", targetType: "caregiver" });
   });
 
 export const setCaregiverStatus = createServerFn({ method: "POST" })
   .validator(z.object({ id, status: z.enum(["Training", "Bench", "Deployed"]) }))
   .handler(async ({ data }) => {
-    await requireStaff();
-    await query(`update caregivers set status = $2 where id = $1`, [data.id, data.status]);
+    const staff = await requireStaff();
+    await auditedQuery(
+      `update caregivers set status = $2 where id = $1 returning id`, [data.id, data.status],
+      { actor: staff, action: "caregiver.status_changed", targetType: "caregiver", details: { fields: ["status"] } });
   });
 
 // ---- Patients ----
@@ -119,21 +123,22 @@ export const addPatient = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }) => {
     const staff = await requireStaff();
-    await query(
+    await auditedQuery(
       `insert into patients (name, age, condition, guardian_name, guardian_phone, service_line, enquiry_id, created_by)
-       values ($1, $2, $3, $4, $5, $6, $7, $8)`,
-      [data.name, Number(data.age) || 0, data.condition, data.guardian, data.guardianPhone, data.serviceLine,
+       values ($1, $2, $3, $4, $5, $6, $7, $8) returning id`, [data.name, Number(data.age) || 0, data.condition, data.guardian, data.guardianPhone, data.serviceLine,
         data.enquiryId ?? null, staff.id],
-    );
+      { actor: staff, action: "patient.created", targetType: "patient" });
     if (data.enquiryId) {
-      await query(`update enquiries set status = 'closed', updated_at = now() where id = $1`, [data.enquiryId]);
+      await auditedQuery(
+      `update enquiries set status = 'closed', updated_at = now() where id = $1 returning id`, [data.enquiryId],
+      { actor: staff, action: "enquiry.status_changed", targetType: "enquiry", details: { fields: ["status"] } });
     }
   });
 
 export const setPatientTier = createServerFn({ method: "POST" })
   .validator(z.object({ id, tier: z.enum(TIER_VALUES).nullable() }))
   .handler(async ({ data }) => {
-    await requireStaff();
+    const staff = await requireStaff();
     const p = await loadPatient(data.id);
     if (p.journey_step < 2) throw new Refusal("The tier is set by a nurse at the home assessment (step 2).");
     // A tier change can make the current placement unqualified — drop anyone who no longer fits
@@ -148,17 +153,16 @@ export const setPatientTier = createServerFn({ method: "POST" })
     };
     const [row] = await query<{ caregiver_id: string | null; backup_id: string | null }>(
       `select caregiver_id, backup_id from patients where id = $1`, [data.id]);
-    await query(
-      `update patients set tier = $2, caregiver_id = $3, backup_id = $4, updated_at = now() where id = $1`,
-      [data.id, data.tier, stillFits(row?.caregiver_id ?? null) ? row!.caregiver_id : null,
-        stillFits(row?.backup_id ?? null) ? row!.backup_id : null],
-    );
+    await auditedQuery(
+      `update patients set tier = $2, caregiver_id = $3, backup_id = $4, updated_at = now() where id = $1 returning id`, [data.id, data.tier, stillFits(row?.caregiver_id ?? null) ? row?.caregiver_id ?? null : null,
+        stillFits(row?.backup_id ?? null) ? row?.backup_id ?? null : null],
+      { actor: staff, action: "patient.tier_changed", targetType: "patient", details: { fields: ["tier", "caregiver", "backup"] } });
   });
 
 export const assignCaregiver = createServerFn({ method: "POST" })
   .validator(z.object({ id, caregiverId: id.nullable(), role: z.enum(["caregiver", "backup"]) }))
   .handler(async ({ data }) => {
-    await requireStaff();
+    const staff = await requireStaff();
     const p = await loadPatient(data.id);
     const column = data.role === "caregiver" ? "caregiver_id" : "backup_id";
     if (data.caregiverId) {
@@ -168,36 +172,36 @@ export const assignCaregiver = createServerFn({ method: "POST" })
       if (reason) throw new Refusal(reason);
     }
     // A new main caregiver who was the backup stops being the backup.
-    await query(
+    await auditedQuery(
       `update patients set ${column} = $2, updated_at = now()
               ${data.role === "caregiver" ? ", backup_id = case when backup_id = $2 then null else backup_id end" : ""}
-        where id = $1`,
-      [data.id, data.caregiverId],
-    );
+        where id = $1 returning id`, [data.id, data.caregiverId],
+      { actor: staff, action: "patient.assignment_changed", targetType: "patient", details: { fields: [data.role] } });
   });
 
 export const advancePatient = createServerFn({ method: "POST" })
   .validator(z.object({ id }))
   .handler(async ({ data }) => {
-    await requireStaff();
+    const staff = await requireStaff();
     const p = await loadPatient(data.id);
     const reason = advanceBlockReason(p.rule);
     if (reason) throw new Refusal(reason);
-    await query(
+    await auditedQuery(
       `update patients set journey_step = journey_step + 1, updated_at = now(),
               care_start = case when journey_step = 4 then now() else care_start end
-        where id = $1 and journey_step = $2`,
-      [data.id, p.journey_step],
-    );
+        where id = $1 and journey_step = $2 returning id`, [data.id, p.journey_step],
+      { actor: staff, action: "patient.journey_advanced", targetType: "patient", details: { fields: ["journey_step"] } });
   });
 
 export const logNurseVisit = createServerFn({ method: "POST" })
   .validator(z.object({ id }))
   .handler(async ({ data }) => {
-    await requireStaff();
+    const staff = await requireStaff();
     const p = await loadPatient(data.id);
     if (!p.care_start) throw new Refusal("Nurse supervision visits start once care has begun.");
-    await query(`update patients set last_nurse_visit = now(), updated_at = now() where id = $1`, [data.id]);
+    await auditedQuery(
+      `update patients set last_nurse_visit = now(), updated_at = now() where id = $1 returning id`, [data.id],
+      { actor: staff, action: "patient.nurse_visit", targetType: "patient", details: { fields: ["last_nurse_visit"] } });
   });
 
 // ---- Daily care log ----
@@ -209,14 +213,13 @@ export const addShiftLog = createServerFn({ method: "POST" })
     const staff = await requireStaff();
     const p = await loadPatient(data.patientId);
     if (!p.caregiver_id) throw new Refusal("Only placed patients (with a caregiver) have daily care logs.");
-    await query(
+    await auditedQuery(
       `insert into shift_logs (patient_id, caregiver_id, bp, spo2, meals, meds, mood, notes, recorded_by)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-      [data.patientId, p.caregiver_id, data.bp, data.spo2, data.meals, data.meds, data.mood, data.notes, staff.id],
-    );
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning id`, [data.patientId, p.caregiver_id, data.bp, data.spo2, data.meals, data.meds, data.mood, data.notes, staff.id],
+      { actor: staff, action: "shift.created", targetType: "shift" });
     const [pt] = await query<{ name: string }>(`select name from patients where id = $1`, [data.patientId]);
     await notifyFamily("daily_report", data.patientId,
-      dailyReportMessage({ patientName: pt!.name, date: new Date().toISOString(), ...data }, baseUrl()));
+      dailyReportMessage({ patientName: pt?.name ?? "Patient", date: new Date().toISOString(), ...data }, baseUrl()));
   });
 
 // ---- Incidents ----
@@ -225,22 +228,23 @@ export const addIncident = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const staff = await requireStaff();
     await loadPatient(data.patientId);
-    await query(
-      `insert into incidents (patient_id, severity, kind, description, reported_by) values ($1, $2, $3, $4, $5)`,
-      [data.patientId, data.severity, data.kind, data.description, staff.id],
-    );
+    await auditedQuery(
+      `insert into incidents (patient_id, severity, kind, description, reported_by) values ($1, $2, $3, $4, $5) returning id`, [data.patientId, data.severity, data.kind, data.description, staff.id],
+      { actor: staff, action: "incident.created", targetType: "incident" });
     if (data.severity !== "Green") {
       const [pt] = await query<{ name: string }>(`select name from patients where id = $1`, [data.patientId]);
       await notifyFamily("incident_family", data.patientId,
-        incidentFamilyMessage({ patientName: pt!.name, severity: data.severity, kind: data.kind }, baseUrl()));
+        incidentFamilyMessage({ patientName: pt?.name ?? "Patient", severity: data.severity, kind: data.kind }, baseUrl()));
     }
   });
 
 export const setIncidentResolved = createServerFn({ method: "POST" })
   .validator(z.object({ id, resolved: z.boolean() }))
   .handler(async ({ data }) => {
-    await requireStaff();
-    await query(`update incidents set resolved_at = case when $2 then now() else null end where id = $1`, [data.id, data.resolved]);
+    const staff = await requireStaff();
+    await auditedQuery(
+      `update incidents set resolved_at = case when $2 then now() else null end where id = $1 returning id`, [data.id, data.resolved],
+      { actor: staff, action: "incident.status_changed", targetType: "incident", details: { fields: ["resolved"] } });
   });
 
 // ---- Complaints ----
@@ -249,16 +253,19 @@ export const addComplaint = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const staff = await requireStaff();
     await loadPatient(data.patientId);
-    await query(`insert into complaints (patient_id, text, logged_by) values ($1, $2, $3)`, [data.patientId, data.text, staff.id]);
+    await auditedQuery(
+      `insert into complaints (patient_id, text, logged_by) values ($1, $2, $3) returning id`, [data.patientId, data.text, staff.id],
+      { actor: staff, action: "complaint.created", targetType: "complaint" });
   });
 
 export const setComplaintState = createServerFn({ method: "POST" })
   .validator(z.object({ id, field: z.enum(["acknowledged", "resolved"]), value: z.boolean() }))
   .handler(async ({ data }) => {
-    await requireStaff();
+    const staff = await requireStaff();
     const column = data.field === "acknowledged" ? "acknowledged_at" : "resolved_at";
-    await query(`update complaints set ${column} = case when $2 then coalesce(${column}, now()) else null end where id = $1`,
-      [data.id, data.value]);
+    await auditedQuery(
+      `update complaints set ${column} = case when $2 then coalesce(${column}, now()) else null end where id = $1 returning id`, [data.id, data.value],
+      { actor: staff, action: "complaint.status_changed", targetType: "complaint", details: { fields: [data.field] } });
   });
 
 // ---- Family portal access ----
@@ -269,19 +276,20 @@ export const addFamilyContact = createServerFn({ method: "POST" })
     await loadPatient(data.patientId);
     const phone = normalizePhone(data.phone);
     if (!phone) throw new Refusal("Enter the mobile number with its country code, e.g. +1 408 555 0142 (Indian numbers can skip +91).");
-    await query(
+    await auditedQuery(
       `insert into family_contacts (patient_id, name, relationship, phone, created_by) values ($1, $2, $3, $4, $5)
-       on conflict (patient_id, phone) do update set name = excluded.name, relationship = excluded.relationship, active = true`,
-      [data.patientId, data.name, data.relationship, phone, staff.id],
-    );
+       on conflict (patient_id, phone) do update set name = excluded.name, relationship = excluded.relationship, active = true returning id`, [data.patientId, data.name, data.relationship, phone, staff.id],
+      { actor: staff, action: "family.access_granted", targetType: "family_contact", details: { fields: ["name", "relationship", "active"] } });
   });
 
 export const removeFamilyContact = createServerFn({ method: "POST" })
   .validator(z.object({ id }))
   .handler(async ({ data }) => {
-    await requireStaff();
+    const staff = await requireStaff();
     // Kept (inactive) so concerns they raised stay attributed; access ends on their next request.
-    await query(`update family_contacts set active = false where id = $1`, [data.id]);
+    await auditedQuery(
+      `update family_contacts set active = false where id = $1 returning id`, [data.id],
+      { actor: staff, action: "family.access_removed", targetType: "family_contact", details: { fields: ["active"] } });
   });
 
 // ---- Notifications log ----

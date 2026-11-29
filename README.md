@@ -22,7 +22,7 @@ Standard Operating Procedures"). Those rules are code, not prose — see
 npm i            # or: bun install
 npm run dev      # dev server
 npm run build    # production build
-npm test         # vitest, 13 tests across 4 files
+npm test         # Vitest regression and isolated PostgreSQL audit tests
 npm run lint     # eslint
 npm run format   # prettier
 ```
@@ -59,6 +59,7 @@ SQL files in `db/migrations/`, applied with `bun run db:migrate`.
 | `/services/$slug` | `src/routes/services.$slug.tsx` | Detail page per service: what's included, who is sent, nurse supervision, onboarding steps, FAQs, related services |
 | `/family` | `src/routes/family.tsx` | **Family portal** (homepage styling): guardian signs in with phone + SMS code; sees journey step, caregiver + backup, nurse schedule, daily reports, incident status; raises concerns |
 | `/notifications` | `src/routes/notifications.tsx` | Log of every WhatsApp/email sent (staff alerts, family updates) with status and failure reason |
+| `/audit` | `src/routes/audit.tsx` | Admin-only audit history with staff/account, category, action, outcome and inclusive India-time date filters |
 | `/enquiries` | `src/routes/enquiries.tsx` | Website assessment requests from the database; mark new / contacted / closed |
 | `/console` | `src/routes/console.tsx` | Staff overview: active patients, awaiting assessment, bench count, open incidents, nurse visits due |
 | `/patients` | `src/routes/patients.tsx` | Patient list + new enquiry form; journey step, tier, caregiver assignment (gated) |
@@ -109,6 +110,42 @@ Env: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID`
 - Concerns raised in the portal become `complaints` rows with `raised_by_contact`, shown to
   staff tagged "from family" and run on the SOP's 2 h / 48 h deadlines.
 - Server functions: `src/lib/api/family.ts`. Footer link "Family portal" on the homepage.
+
+## Staff audit log (ADR-016)
+
+**Activation:** deploy code safely with audit recording off by default, apply
+`db/migrations/007_audit_log.sql` with `bun run db:migrate` against Rama Cares' existing
+database, then set `STAFF_AUDIT_ENABLED=true` in Vercel production/preview and redeploy. Do not
+point it at telemed-in. The Lovable sandbox currently lacks `DATABASE_URL`; the migration
+has only been applied to an isolated test database, not production. Before activation, existing
+sign-ins and console changes work without recording; `/audit` explicitly shows that recording
+is not enabled. Once enabled, failures never fall back to unaudited writes. No new Cloud service is used.
+
+- Admins open **Audit log** in the console menu (`/audit`). Every read re-checks the staff
+  session and admin role on the server; other staff cannot fetch the log by calling its API.
+- Records completed sign-ins (password, trusted-device, SMS), incorrect credentials, locked
+  accounts, incorrect/expired SMS challenges, unavailable SMS service, and sign-outs.
+  Requesting an SMS code is not a successful sign-in.
+- Audits staff login creation/edit/password reset; patient creation/tier/assignment/journey/
+  nurse visits; caregivers/status; daily reports; incidents/status; complaints/status;
+  family access grants/removal; enquiry status updates and enquiry-to-patient conversion.
+- `auditedQuery` in `src/server/audit.ts` uses one data-modifying CTE statement for the mutation
+  and audit insert. Audit failure rolls back that change. Missing targets create no audit event.
+  `recordAudit` stores failed authentication outcomes. Application code cannot edit/delete
+  history; a database trigger blocks UPDATE/DELETE/TRUNCATE (database owners could still
+  deliberately disable that trigger, so this is not a tamper-proof external archive).
+- Events contain staff ID, timestamp, action/outcome, affected record ID and allowlisted field
+  names/reason codes. No passwords, SMS codes, session tokens, clinical notes or patient contact
+  values are copied. Unknown login emails become SHA-256 fingerprints, not raw addresses.
+  Failed attempts show the **account attempted**, not a proven staff identity.
+- Filters run server-side; 50 events per page, keyset pagination by timestamp/ID. Dates and
+  display times use Asia/Kolkata; end date includes the whole selected day.
+- No historical events are reconstructed; recording starts after migration/deployment. No
+  retention/deletion schedule has been invented. Terminal scripts and family-portal actions
+  are outside this staff-console audit scope.
+- `src/server/audit.test.ts` uses dev-only PGlite for real SQL integrity/filter/authentication
+  tests; `src/routes/audit.test.tsx` exercises filters/pagination/error recovery with mocked RPC.
+  Production migration and signed-in browser save/readback still need the configured Vercel environment.
 
 ## Notifications (ADR-012, ADR-014, ADR-015)
 
