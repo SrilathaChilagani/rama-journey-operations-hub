@@ -76,3 +76,36 @@ export function assignmentBlockReason(
   if (role === "backup" && c.id === p.caregiverId) return "The backup must be a different person from the main caregiver.";
   return null;
 }
+
+// ---------- Family-facing request status ----------
+export type FamilyStepState = "done" | "current" | "upcoming";
+export type FamilyNextAction = { who: "Rama Cares" | "You"; text: string };
+
+const FAMILY_NEXT: Record<number, FamilyNextAction[]> = {
+  1: [{ who: "Rama Cares", text: "A care advisor calls you to understand your needs." },
+      { who: "You", text: "Keep your phone handy and share a good time for a home assessment." }],
+  2: [{ who: "Rama Cares", text: "A registered nurse visits the home to assess care needs." },
+      { who: "You", text: "Have recent prescriptions and doctor's notes ready for the nurse." }],
+  3: [{ who: "Rama Cares", text: "We prepare the written care plan and quote." },
+      { who: "You", text: "Review the plan and quote, and tell us if anything should change." }],
+  4: [{ who: "Rama Cares", text: "We match a caregiver qualified for the assessed care level and introduce them." },
+      { who: "You", text: "Meet the caregiver and confirm the start date." }],
+  5: [{ who: "Rama Cares", text: "The nurse makes the first supervision visit within 48 hours of care starting." },
+      { who: "You", text: "Read the daily care reports and tell us if anything worries you." }],
+  6: [{ who: "Rama Cares", text: "The care manager reviews the first 48 hours with you." },
+      { who: "You", text: "Share honest feedback so the care plan can be adjusted." }],
+  7: [{ who: "Rama Cares", text: "Daily reports continue and the nurse visits on the agreed schedule." },
+      { who: "You", text: "Raise any concern from this page — we acknowledge it within 24 hours." }],
+  8: [{ who: "Rama Cares", text: "Care has been closed. We're here if you need us again." }],
+};
+
+/** Every journey step with done/current/upcoming state, plus who does what next. */
+export function familyRequestStatus(journeyStep: number) {
+  const current = Math.min(Math.max(Math.round(journeyStep), 1), JOURNEY.length);
+  const steps = JOURNEY.map((j) => ({
+    step: j.step,
+    name: j.name,
+    state: (j.step < current ? "done" : j.step === current ? "current" : "upcoming") as FamilyStepState,
+  }));
+  return { current, steps, next: FAMILY_NEXT[current] ?? [] };
+}

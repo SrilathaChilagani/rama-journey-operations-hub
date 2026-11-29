@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Activity, CalendarCheck, CheckCircle2, HeartHandshake, LogOut, MessageCircle, ShieldCheck, Stethoscope, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { JOURNEY, TIERS, nextNurseVisitDue, type Severity } from "@/lib/care-rules";
+import { JOURNEY, TIERS, familyRequestStatus, nextNurseVisitDue, type Severity } from "@/lib/care-rules";
 import { whatsappLink } from "@/lib/enquiry";
 import { SITE_CONFIG } from "@/lib/site-config";
 import {
@@ -284,6 +284,8 @@ function Portal({ links }: { links: FamilyLink[] }) {
         </div>
       </section>
 
+      <RequestStatus journeyStep={p.journeyStep} />
+
       <section className="home-container grid gap-5 py-10 md:grid-cols-3">
         <TeamCard title="Caregiver" person={view.caregiver} empty="We'll introduce your caregiver once the care plan is agreed." />
         <TeamCard title="Named backup" person={view.backup} empty="A backup caregiver is introduced in the first week of care." />
@@ -462,5 +464,39 @@ function Prefs({ patientId, initial }: { patientId: string; initial: FamilyView[
         {saved && <p role="status" className="text-xs text-primary">Saved.</p>}
       </div>
     </div>
+  );
+}
+
+// ---------- Care request status: steps taken and next actions ----------
+function RequestStatus({ journeyStep }: { journeyStep: number }) {
+  const status = familyRequestStatus(journeyStep);
+  return (
+    <section className="home-container grid gap-8 pt-10 lg:grid-cols-[1.2fr_1fr]" aria-labelledby="request-status">
+      <div className="rounded-lg border border-border bg-card p-6">
+        <h2 id="request-status" className="text-xl font-semibold">Care request status</h2>
+        <ol className="mt-5 space-y-3">
+          {status.steps.map((s) => (
+            <li key={s.step} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+              <span className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${s.state === "done" ? "bg-primary text-primary-foreground" : s.state === "current" ? "border-2 border-primary text-primary" : "border border-border text-muted-foreground"}`}>
+                {s.state === "done" ? <CheckCircle2 className="size-4" /> : s.step}
+              </span>
+              <span className={`min-w-0 text-sm ${s.state === "upcoming" ? "text-muted-foreground" : "font-medium"}`}>{s.name}</span>
+              <span className="shrink-0 text-xs text-muted-foreground">{s.state === "done" ? "Completed" : s.state === "current" ? "In progress" : "Upcoming"}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div className="rounded-lg border border-border bg-home-surface p-6">
+        <h2 className="text-xl font-semibold">What happens next</h2>
+        <ul className="mt-5 space-y-4">
+          {status.next.map((a) => (
+            <li key={a.text} className="text-sm">
+              <span className="home-eyebrow block">{a.who === "You" ? "For you" : "Rama Cares will"}</span>
+              <span className="mt-1 block leading-6">{a.text}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }
