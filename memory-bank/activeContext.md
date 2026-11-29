@@ -4,6 +4,9 @@
 > Session-state file for Claude Code.
 
 ## Current Focus
+- **2026-11-29:** Confirmed staff sign-in is already built (Claude Code: `ca03234`, `c9d24b3`,
+  `3cb1832`) — password + SMS code, `/staff` admin page, server-side checks on every console call.
+  Do NOT re-build it or add Lovable Cloud auth.
 - **2026-11-28:** Launch hardening done: `/privacy`, Sentry reporter (ADR-013), `/staff` logins
   page, enquiry spam limits (migration 006 applied). Pushed to `main` → Vercel.
 - Waiting on owner (`.env.local` placeholders, then copy to Vercel production + preview):

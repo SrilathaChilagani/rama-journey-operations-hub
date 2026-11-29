@@ -3,7 +3,7 @@
 > Source of truth for project status and the log of every change the user requests.
 > Update at the end of every session. Newest dated section at the bottom of "Done".
 
-Last updated: 2026-11-28 — Claude Code (WhatsApp via Twilio for now, Meta switch kept; Sentry + email live)
+Last updated: 2026-11-29 — Lovable (checked: staff sign-in already built by Claude Code; no new work)
 
 ## ✅ Done / Working
 ### 2026-11-23
@@ -166,3 +166,4 @@ Last updated: 2026-11-28 — Claude Code (WhatsApp via Twilio for now, Meta swit
 | 2026-11-28 | Set up Sentry for Rama Cares (separate project in existing account) — do all steps | Done — team + project created via API, alerts/scrubbing/domains/spike protection set, DSN in Vercel, live test events received | Sentry + Vercel env |
 | 2026-11-28 | WhatsApp via Meta Cloud API directly (not Twilio); Twilio kept only for SMS sign-in codes | Done (code), deferred — owner chose Twilio for now (ADR-015); Meta path kicks in when its keys are set | ADR-014, `src/server/notify.ts`, `src/lib/wa-templates.ts`, `scripts/wa-templates.ts` |
 | 2026-11-28 | WhatsApp through Twilio for now (Meta direct kept for later) | Done (code + templates submitted) — awaiting sandbox join / sender | ADR-015, `src/server/notify.ts`, `scripts/twilio-wa-templates.ts` |
+| 2026-11-29 | Check whether Claude had already built staff sign-in before creating it | Done — already built (`ca03234`, `c9d24b3`, `3cb1832`); `/console` verified to show the sign-in gate when signed out; nothing new created | — |
