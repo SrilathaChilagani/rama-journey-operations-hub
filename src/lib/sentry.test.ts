@@ -40,6 +40,8 @@ describe("sentry reporter", () => {
   it("sends real faults but never expected refusals, and nothing without a DSN", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response("{}"));
     vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("VITE_SENTRY_DSN", ""); // .env.local may hold the real DSN
+    vi.stubEnv("SENTRY_DSN", "");
     await reportError(new Error("no DSN yet"), { side: "server" });
     expect(fetchMock).not.toHaveBeenCalled();
 

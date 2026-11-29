@@ -87,7 +87,8 @@ function Privacy() {
           <ul className="list-disc space-y-1 pl-5">
             <li>Neon: database where records are stored</li>
             <li>Vercel: hosts this website</li>
-            <li>Twilio: sends sign-in codes by SMS and messages on WhatsApp (WhatsApp is run by Meta)</li>
+            <li>Twilio: sends sign-in codes by SMS</li>
+            <li>Meta (WhatsApp): delivers our WhatsApp messages</li>
             <li>Resend: sends email alerts to our staff</li>
             <li>Sentry: tells us when something on the website breaks</li>
             <li>Google Fonts: serves the fonts this website uses</li>

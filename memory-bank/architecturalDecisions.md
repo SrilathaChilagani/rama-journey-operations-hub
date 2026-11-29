@@ -161,7 +161,7 @@
 
 ## ADR-012: Notifications — WhatsApp (Twilio) + email (Resend), logged outbox
 - **Date:** 2026-11-27
-- **Status:** Accepted
+- **Status:** Accepted — WhatsApp channel superseded by ADR-014
 - **Context:** Owner wants alerts for new enquiries and family concerns, and family messages for
   Red/Amber incidents and daily reports. Plain SMS to Indian numbers needs DLT registration
   (weeks); families abroad are WhatsApp-first.
@@ -191,3 +191,19 @@
   build-plugin changes inside the Lovable vite config, OpenTelemetry bundling risk on Vercel).
 - **Consequences:** No breadcrumbs, performance tracing or source-map upload — stack frames point
   at built files. Revisit with the official SDK after the Phase 2 Lovable removal.
+
+## ADR-014: WhatsApp via Meta Cloud API directly; Twilio only for SMS codes
+- **Date:** 2026-11-28
+- **Status:** Accepted (supersedes the WhatsApp part of ADR-012)
+- **Context:** Twilio adds its own per-message fee (≈ $0.005, sent or received) on top of Meta's
+  charge — several times Meta's India utility rate (≈ ₹0.115). Owner chose to avoid the markup.
+- **Decision:** `sendWhatsApp` calls Meta's Graph API (`/{phone-number-id}/messages`) with a
+  permanent system-user token. Every WhatsApp is an approved UTILITY template defined in
+  `src/lib/wa-templates.ts` (single source); `notify-messages.ts` fills structured params (no line
+  breaks — Meta rule), `scripts/wa-templates.ts` (`bun run wa:templates`) submits/checks them.
+  Email keeps the full text body. Twilio stays for Verify (SMS sign-in codes) only.
+- **Alternatives considered:** Twilio WhatsApp (markup, already coded); Indian BSPs such as
+  AiSensy/Interakt/WATI (monthly subscription + markup).
+- **Consequences:** Owner must set up a Rama Cares Meta Business portfolio, WhatsApp Business
+  Account, phone number and token. Changing approved wording needs a new template name. No
+  inbound webhook yet (replies from families aren't read by the app).

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { concernAlert, dailyReportMessage, enquiryAlert, incidentFamilyMessage } from "./notify-messages";
+import { WA_TEMPLATES, waParam } from "./wa-templates";
+
+const vars = (text: string) => new Set(text.match(/\{\{\d+\}\}/g)).size;
 
 describe("notification wording", () => {
   it("enquiry alert carries contact details and a console link", () => {
@@ -29,5 +32,29 @@ describe("notification wording", () => {
     expect(m.body).not.toContain("Oxygen");
     expect(m.body).not.toContain("Medicines");
     expect(m.body).toContain("27 Nov");
+  });
+  it("every message fills its WhatsApp template with exactly the right number of safe values", () => {
+    const msgs = [
+      enquiryAlert({ name: "Gopal", age: "", serviceLine: "Rehabilitation", condition: "", guardian: "Kiran", guardianPhone: "+91 98" }, ""),
+      concernAlert({ patientName: "Gopal", raisedBy: "Kiran", text: "Late\nagain\tand    again" }, "https://x.test"),
+      incidentFamilyMessage({ patientName: "Gopal", severity: "Red", kind: "Fall" }, ""),
+      dailyReportMessage({ patientName: "Gopal", date: "2026-11-27", bp: "", spo2: "", meals: "", meds: "", mood: "", notes: "Line 1\nLine 2" }, ""),
+    ];
+    for (const m of msgs) {
+      const t = WA_TEMPLATES[m.wa!.template];
+      expect(m.wa!.params).toHaveLength(vars(t.text));
+      expect(t.example).toHaveLength(vars(t.text));
+      for (const p of m.wa!.params) expect(p).toMatch(/^[^\n\t]+$/);
+    }
+    expect(msgs[1]!.wa!.params[2]).toBe("Late again and   again");
+    expect(msgs[0]!.wa!.params[2]).toBe("Not given");
+    expect(msgs[3]!.wa!.params[7]).toBe("the family portal");
+  });
+  it("templates follow Meta's rules: no variable at the start or end", () => {
+    for (const t of Object.values(WA_TEMPLATES)) {
+      expect(t.text).not.toMatch(/^\s*\{\{/);
+      expect(t.text).not.toMatch(/\}\}\s*$/);
+    }
+    expect(waParam("")).toBe("-");
   });
 });

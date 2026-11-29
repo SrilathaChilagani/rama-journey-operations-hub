@@ -110,9 +110,9 @@ Env: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID`
   staff tagged "from family" and run on the SOP's 2 h / 48 h deadlines.
 - Server functions: `src/lib/api/family.ts`. Footer link "Family portal" on the homepage.
 
-## Notifications (ADR-012)
+## Notifications (ADR-012, ADR-014)
 
-`src/server/notify.ts` sends **WhatsApp** (Twilio Messages API, Rama Cares subaccount) and
+`src/server/notify.ts` sends **WhatsApp** (Meta Cloud API directly — Twilio is only for SMS sign-in codes) and
 **email** (Resend); wording lives in `src/lib/notify-messages.ts`. Every attempt is a row in
 `notifications` (`sent` / `failed` + reason / `skipped` when a channel isn't configured) and a
 failure never blocks the action that caused it.
@@ -124,12 +124,14 @@ failure never blocks the action that caused it.
 | Red/Amber incident (not Green) | Family contacts who consented in the portal and keep "Incident alerts" on — kind only, never staff notes |
 | Daily care log saved | Family contacts who consented and keep "Daily care report" on |
 
-Env: `RESEND_API_KEY`, `NOTIFY_EMAIL_FROM`, `STAFF_ALERT_EMAILS`, `TWILIO_WHATSAPP_FROM`,
-`STAFF_ALERT_WHATSAPP`, `APP_BASE_URL` (falls back to Vercel's production URL). Sandbox
-WhatsApp only reaches numbers that joined the sandbox, and free text only within 24 h of their
-last message; for production set `TWILIO_WA_TEMPLATE_<KIND>` (approved Content SID, body passed
-as `{{1}}`). Local-test overrides `TWILIO_API_BASE_URL`, `RESEND_BASE_URL` are ignored in
-production.
+Env: `RESEND_API_KEY`, `NOTIFY_EMAIL_FROM`, `STAFF_ALERT_EMAILS`, `WHATSAPP_ACCESS_TOKEN`,
+`WHATSAPP_PHONE_NUMBER_ID`, `STAFF_ALERT_WHATSAPP`, `APP_BASE_URL` (falls back to Vercel's
+production URL); optional `WHATSAPP_TEMPLATE_LANG` (default `en`), `WHATSAPP_GRAPH_VERSION`
+(default `v23.0`). Every WhatsApp is an approved **template** — texts in
+`src/lib/wa-templates.ts`, filled by `notify-messages.ts`. Submit/check approval with
+`bun run wa:templates` (needs `WHATSAPP_BUSINESS_ACCOUNT_ID`). To change approved wording, add a
+new template name (e.g. `_v2`) and resubmit. Local-test overrides `WHATSAPP_API_BASE_URL`,
+`RESEND_BASE_URL` are ignored in production.
 
 ## Business settings
 
@@ -220,8 +222,9 @@ the tests assert ten distinct entries and the weekly schedule.
 
 ## Open items
 
-1. **Go-live for messaging** — upgrade Twilio from Trial, register a Rama Cares WhatsApp sender
-   and templates (Meta), verify the domain in Resend.
+1. **Go-live for messaging** — email alerts are live (Resend). Remaining: upgrade Twilio from
+   Trial (SMS sign-in codes), and set up WhatsApp on Meta's Cloud API (Rama Cares business
+   portfolio, phone number, permanent token) then `bun run wa:templates`.
 2. **Caregiver search + booking** — a "find care by area/PIN with a map" flow was built and
    then explicitly rolled back at the owner's request (`3a7957f`); it is not in the app. Any
    future version must still respect the assessment gate: searching is fine, confirming a
@@ -229,8 +232,7 @@ the tests assert ten distinct entries and the weekly schedule.
 3. **Prices and pay** — all still `[TO SET]`.
 4. **Contact details** — phone/email/address for the public site are not final; the three
    WhatsApp number in `src/lib/site-config.ts` must be filled before going live.
-   No notification is sent when an enquiry arrives yet (needs Rama Cares' own email/WhatsApp).
-5. **Domain** — booked on Hostinger; connect it to Vercel (Project → Settings → Domains).
+5. **Domain** — done: https://ramacares.in (Hostinger DNS → Vercel).
 6. **Leave Lovable (Phase 2, ADR-007)** — replace `@lovable.dev/vite-tanstack-config`, Lovable
    error reporter, meta tags, `.lovable/` and the Lovable block in `AGENTS.md`.
 

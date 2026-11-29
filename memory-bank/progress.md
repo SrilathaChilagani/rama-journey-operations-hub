@@ -3,7 +3,7 @@
 > Source of truth for project status and the log of every change the user requests.
 > Update at the end of every session. Newest dated section at the bottom of "Done".
 
-Last updated: 2026-11-28 — Claude Code (Sentry live; email alerts live)
+Last updated: 2026-11-28 — Claude Code (WhatsApp moved to Meta Cloud API; Sentry + email live)
 
 ## ✅ Done / Working
 ### 2026-11-23
@@ -95,12 +95,20 @@ Last updated: 2026-11-28 — Claude Code (Sentry live; email alerts live)
   high-priority alert). `VITE_SENTRY_DSN` in `.env.local` + Vercel prod/preview; redeployed.
   Live test: browser uncaught error + server-function validation fault → 2 events received, 0
   rejected. Setup token removed from `.env.local` (owner to revoke in Sentry).
+- **WhatsApp → Meta Cloud API directly (ADR-014):** `sendWhatsApp` posts approved templates to
+  Graph API; 4 UTILITY templates in `src/lib/wa-templates.ts` (`rama_enquiry_new`,
+  `rama_concern_new`, `rama_incident_update`, `rama_daily_report`); `bun run wa:templates`
+  submits/checks them. Twilio kept only for SMS codes. Privacy page lists Meta (WhatsApp) as a
+  processor. `.env.local` placeholders `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`,
+  `WHATSAPP_BUSINESS_ACCOUNT_ID` (replaced `TWILIO_WHATSAPP_FROM`). Sentry test fixed to ignore a
+  real DSN in `.env.local`. 51 tests pass; typecheck + build clean.
 
 ## 🐞 Known Issues / Limitations
 - Twilio subaccount (renamed Ourspace → "Rama Cares") is a **Trial**: SMS only to numbers verified in
   that subaccount (none yet). Upgrade before staff go live. Owner's number verified (trial) and on file → owner now needs SMS code.
 - Twilio trial: family portal codes only reach numbers verified in the Rama Cares subaccount.
-- WhatsApp env vars (`TWILIO_WHATSAPP_FROM`, `STAFF_ALERT_WHATSAPP`) empty → no WhatsApp alerts yet. Email alerts work.
+- WhatsApp env vars (`WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `STAFF_ALERT_WHATSAPP`) empty → no WhatsApp yet; templates not yet submitted to Meta. Email alerts work.
+- No inbound WhatsApp webhook — family replies on WhatsApp aren't seen by the app.
 - Resend API key is send-only (can't list domains) — fine for the app.
 - No automatic retry for failed notifications.
 - WhatsApp number in `site-config.ts` empty → WhatsApp button hidden.
@@ -116,8 +124,8 @@ Last updated: 2026-11-28 — Claude Code (Sentry live; email alerts live)
   as `env -u VERCEL_TOKEN vercel …` (or remove it from the profile).
 
 ## 📋 Next Up (open items from README)
-1. **Messaging go-live** — ~~Resend~~ done 2026-11-28; Twilio upgrade, WhatsApp sender (separate Meta
-   business portfolio "Rama Cares" via Twilio self sign-up) + templates.
+1. **Messaging go-live** — ~~Resend~~ done 2026-11-28; Twilio upgrade (SMS codes only); WhatsApp on
+   Meta Cloud API: Rama Cares business portfolio + WABA + number + permanent token → `bun run wa:templates`.
 1b. **Owner config** — privacy contact fields in `site-config.ts`. (Sentry done 2026-11-28.)
 2. **Caregiver search + booking** — only if owner asks again; must respect assessment gate.
 3. **Prices and pay** — still `[TO SET]`.
@@ -150,3 +158,4 @@ Last updated: 2026-11-28 — Claude Code (Sentry live; email alerts live)
 | 2026-11-28 | Connect domain ramacares.in (Hostinger) to Vercel | Done — DNS at Hostinger (A @ 76.76.21.21, CNAME www); HTTPS live; www 308-redirects to ramacares.in; `APP_BASE_URL` set | Vercel domains |
 | 2026-11-28 | Email alerts set up — check and turn on | Done — keys in Vercel, redeployed, live enquiry email sent | Vercel env |
 | 2026-11-28 | Set up Sentry for Rama Cares (separate project in existing account) — do all steps | Done — team + project created via API, alerts/scrubbing/domains/spike protection set, DSN in Vercel, live test events received | Sentry + Vercel env |
+| 2026-11-28 | WhatsApp via Meta Cloud API directly (not Twilio); Twilio kept only for SMS sign-in codes | Done (code) — awaiting owner's Meta setup + template approval | ADR-014, `src/server/notify.ts`, `src/lib/wa-templates.ts`, `scripts/wa-templates.ts` |

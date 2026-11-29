@@ -1,10 +1,9 @@
-// Notification sending (server only). Channels: WhatsApp (Twilio Messages API, Rama Cares
-// subaccount) and email (Resend). Every attempt is written to `notifications`; failures are
-// recorded, never thrown, so the staff/family action that triggered them always succeeds.
-// Env: TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_WHATSAPP_FROM, STAFF_ALERT_WHATSAPP,
+// Notification sending (server only). Channels: WhatsApp (Meta Cloud API, direct — Twilio is
+// only used for SMS sign-in codes) and email (Resend). Every attempt is written to
+// `notifications`; failures are recorded, never thrown, so the triggering action always succeeds.
+// Env: WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID, STAFF_ALERT_WHATSAPP,
+//      optional WHATSAPP_TEMPLATE_LANG (default "en"), WHATSAPP_GRAPH_VERSION (default v23.0);
 //      RESEND_API_KEY, NOTIFY_EMAIL_FROM, STAFF_ALERT_EMAILS, APP_BASE_URL.
-// Optional, once Meta approves templates: TWILIO_WA_TEMPLATE_<KIND> = Content SID (HX…) — the
-// message body is then passed as template variable {{1}}.
 import type { Message } from "@/lib/notify-messages";
 import { reportError } from "@/lib/sentry";
 import { query } from "./db";
@@ -39,23 +38,30 @@ async function withTimeout(fetchImpl: Fetch, url: string, init: RequestInit) {
 
 type SendResult = { ok: true; id: string } | { ok: false; error: string; skipped?: boolean };
 
-export async function sendWhatsApp(to: string, msg: Message, kind: Kind, env: Env = process.env, fetchImpl: Fetch = fetch): Promise<SendResult> {
-  const sid = env["TWILIO_ACCOUNT_SID"], token = env["TWILIO_AUTH_TOKEN"], from = env["TWILIO_WHATSAPP_FROM"];
-  if (!sid || !token || !from) return { ok: false, error: "WhatsApp not configured", skipped: true };
-  const form = new URLSearchParams({ From: from.startsWith("whatsapp:") ? from : `whatsapp:${from}`, To: `whatsapp:${to}` });
-  const template = env[`TWILIO_WA_TEMPLATE_${kind.toUpperCase()}`];
-  if (template) {
-    form.set("ContentSid", template);
-    form.set("ContentVariables", JSON.stringify({ 1: msg.body }));
-  } else form.set("Body", msg.body);
+/** WhatsApp via Meta's Cloud API (direct, no reseller). Always an approved template (wa-templates.ts). */
+export async function sendWhatsApp(to: string, msg: Message, env: Env = process.env, fetchImpl: Fetch = fetch): Promise<SendResult> {
+  const token = env["WHATSAPP_ACCESS_TOKEN"], phoneId = env["WHATSAPP_PHONE_NUMBER_ID"];
+  if (!token || !phoneId) return { ok: false, error: "WhatsApp not configured", skipped: true };
+  if (!msg.wa) return { ok: false, error: "No WhatsApp template for this message", skipped: true };
+  const version = env["WHATSAPP_GRAPH_VERSION"] || "v23.0";
   try {
-    const res = await withTimeout(fetchImpl, `${override(env, "TWILIO_API_BASE_URL", "https://api.twilio.com")}/2010-04-01/Accounts/${sid}/Messages.json`, {
+    const res = await withTimeout(fetchImpl, `${override(env, "WHATSAPP_API_BASE_URL", "https://graph.facebook.com")}/${version}/${phoneId}/messages`, {
       method: "POST",
-      headers: { Authorization: "Basic " + btoa(`${sid}:${token}`), "Content-Type": "application/x-www-form-urlencoded" },
-      body: form.toString(),
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        to: to.replace(/\D/g, ""),
+        type: "template",
+        template: {
+          name: msg.wa.template,
+          language: { code: env["WHATSAPP_TEMPLATE_LANG"] || "en" },
+          components: [{ type: "body", parameters: msg.wa.params.map((text) => ({ type: "text", text })) }],
+        },
+      }),
     });
-    const data = (await res.json().catch(() => ({}))) as { sid?: string; message?: string; code?: number };
-    return res.ok && data.sid ? { ok: true, id: data.sid } : { ok: false, error: `Twilio ${data.code ?? res.status}: ${data.message ?? "send failed"}` };
+    const data = (await res.json().catch(() => ({}))) as { messages?: { id: string }[]; error?: { code?: number; message?: string } };
+    const id = data.messages?.[0]?.id;
+    return res.ok && id ? { ok: true, id } : { ok: false, error: `WhatsApp ${data.error?.code ?? res.status}: ${data.error?.message ?? "send failed"}` };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "network error" };
   }
@@ -86,7 +92,7 @@ async function deliver(kind: Kind, targets: Target[], msg: Message, patientId: s
       `insert into notifications (kind, channel, recipient, subject, body, patient_id) values ($1, $2, $3, $4, $5, $6) returning id`,
       [kind, t.channel, t.to, msg.subject, msg.body, patientId],
     );
-    const r = t.channel === "whatsapp" ? await sendWhatsApp(t.to, msg, kind) : await sendEmail(t.to, msg);
+    const r = t.channel === "whatsapp" ? await sendWhatsApp(t.to, msg) : await sendEmail(t.to, msg);
     await query(
       `update notifications set status = $2, error = $3, provider_id = $4, sent_at = case when $2 = 'sent' then now() end where id = $1`,
       [row!.id, r.ok ? "sent" : r.skipped ? "skipped" : "failed", r.ok ? null : r.error, r.ok ? r.id : null],
