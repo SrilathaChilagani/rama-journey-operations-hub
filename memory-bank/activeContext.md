@@ -4,6 +4,12 @@
 > Session-state file for Claude Code.
 
 ## Current Focus
+- **2026-11-29:** Staff SOP assistant completed (ADR-017). Closed care-needs selections only,
+  staff-authenticated AI Gateway inference, canonical next-action safeguards, transient/read-only.
+  Real anonymous inference succeeded; all 109 tests pass; build OK. Browser gate verified;
+  signed-in request/result presentation tested with fixtures at 320/375/843/1280 px, no overflow.
+  Actual signed-in end-to-end flow unavailable: no DATABASE_URL here. Vercel requires a server-only
+  AI Gateway key; production configuration not changed. Do not claim production activation.
 - **2026-11-29:** Admin audit log implemented (ADR-016): sign-in outcomes and important staff
   console changes, atomic save/event CTE, append-only database trigger, admin-only filters/pages.
   Tests use isolated PostgreSQL/PGlite; browser gate checked on phone/desktop. Live activation
@@ -33,6 +39,8 @@
 - Owner prefers no yes/no confirmations — proceed and finish.
 
 ## Next Action
+- Configure the AI Gateway server key on the existing Vercel project, redeploy, and verify a
+  real staff SOP request reads back its relevant steps/next action. Keep the current auth/database.
 - Apply migration 007 in the existing Rama Cares database, enable STAFF_AUDIT_ENABLED on Vercel,
   redeploy, then verify signed-in admin activity readback and non-admin refusal on the live site.
 - Verify an assessment request saves and appears in staff enquiries on the configured Vercel deployment.

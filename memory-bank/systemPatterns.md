@@ -45,6 +45,7 @@ typecheck `npx tsc --noEmit`.
 | `/notifications` | `src/routes/notifications.tsx` |
 | `/staff` (admins only) | `src/routes/staff.tsx` |
 | `/audit` (admins only) | `src/routes/audit.tsx` |
+| `/sop-assistant` (staff only) | `src/routes/sop-assistant.tsx` |
 | `/family` (family portal) | `src/routes/family.tsx` |
 | `/privacy` (public) | `src/routes/privacy.tsx` |
 
@@ -76,6 +77,13 @@ typecheck `npx tsc --noEmit`.
 - No secrets in the repo; AI calls via Lovable gateway, `LOVABLE_API_KEY` never in browser code.
 
 ## Security posture (current)
+- **SOP assistant (ADR-017):** strict closed-selection schema in `src/lib/sop-assistant.ts`;
+  reference facts from care-rules, enforced next action, no patient identifiers/free text/lookups.
+  `src/lib/api/sop-assistant.ts` requires existing staff session before inference; SDK/model call
+  in `src/server/sop-assistant.ts`, default openai/gpt-6-astra on Responses. Generated model
+  declarations loaded by src/ai-gateway.types.ts. Page state only; no mutation or persistence.
+  Vercel needs server-only LOVABLE_API_KEY; no new database or auth service. Gateway errors log
+  codes/IDs only, preserve selections, and never trigger an app replay loop or model switch.
 - **Audit history (ADR-016):** `src/server/audit.ts` holds recordAudit/auditedQuery/readAudit;
   `src/lib/audit.ts` holds metadata and filter schemas. `src/lib/api/audit.ts` re-checks admin
   access through readAudit. Mutation + event are atomic CTE writes. Migration 007 is required

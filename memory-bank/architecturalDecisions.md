@@ -244,3 +244,25 @@
   not retroactively. A privileged database owner could disable the append-only trigger. No
   retention policy invented. PGlite is a dev-only dependency for isolated SQL regression tests;
   production runtime continues using the existing database helper.
+
+## ADR-017: Read-only staff SOP assistant through AI Gateway
+- **Date:** 2026-11-29
+- **Status:** Accepted (production AI configuration and signed-in verification pending)
+- **Context:** Owner requested AI Gateway recommendations for a patient's non-identifying
+  service request. Existing Neon database, cookie staff auth and Vercel hosting remain unchanged.
+- **Decision:** `/sop-assistant` mounts behind StaffGate without fetching patient data. Strict
+  closed selections (service, care needs, journey step, existing nurse-set tier, concern) exclude
+  free text and identifiers; extra fields are rejected. `recommendSop` checks requireStaff before
+  inference and sets no-store. The SDK calls default openai/gpt-6-astra on Responses using generated
+  contracts, strict JSON output and SOP facts derived from care-rules. The required next-action code
+  is constrained and validated server-side; canonical action/owner text is not model-written.
+  Red/Amber guidance appears immediately; AI cannot update records, assign care or set tiers.
+- **Alternatives considered:** free-text request with regex redaction (cannot reliably exclude
+  names/addresses), patient-record lookup (unnecessary disclosure), new auth/backend (already exists).
+- **Consequences:** Selections/results are transient page state and are not stored in DB, audit
+  history or localStorage. Gateway/provider process anonymous inputs. App logs omit content.
+  AI text remains advisory, not clinically verified. SDK default safe retries only; no model switch
+  or application replay loop. Vercel requires server-only LOVABLE_API_KEY plus existing DATABASE_URL.
+  Real inference succeeded; signed-in UI checked with isolated fixtures only because DB is absent.
+  This requested AI integration is a deliberate exception to the long-term Gateway removal goal
+  in ADR-007; it does not restore Lovable hosting, Cloud, assets or auth.

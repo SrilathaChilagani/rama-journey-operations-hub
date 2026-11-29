@@ -60,6 +60,7 @@ SQL files in `db/migrations/`, applied with `bun run db:migrate`.
 | `/family` | `src/routes/family.tsx` | **Family portal** (homepage styling): guardian signs in with phone + SMS code; sees journey step, caregiver + backup, nurse schedule, daily reports, incident status; raises concerns |
 | `/notifications` | `src/routes/notifications.tsx` | Log of every WhatsApp/email sent (staff alerts, family updates) with status and failure reason |
 | `/audit` | `src/routes/audit.tsx` | Admin-only audit history with staff/account, category, action, outcome and inclusive India-time date filters |
+| `/sop-assistant` | `src/routes/sop-assistant.tsx` | Staff-only AI Gateway SOP guidance from non-identifying care-needs selections |
 | `/enquiries` | `src/routes/enquiries.tsx` | Website assessment requests from the database; mark new / contacted / closed |
 | `/console` | `src/routes/console.tsx` | Staff overview: active patients, awaiting assessment, bench count, open incidents, nurse visits due |
 | `/patients` | `src/routes/patients.tsx` | Patient list + new enquiry form; journey step, tier, caregiver assignment (gated) |
@@ -146,6 +147,36 @@ is not enabled. Once enabled, failures never fall back to unaudited writes. No n
 - `src/server/audit.test.ts` uses dev-only PGlite for real SQL integrity/filter/authentication
   tests; `src/routes/audit.test.tsx` exercises filters/pagination/error recovery with mocked RPC.
   Production migration and signed-in browser save/readback still need the configured Vercel environment.
+
+## Staff SOP assistant (ADR-017)
+
+- Open **SOP assistant** in the staff console menu. Existing password/SMS sign-in is reused;
+  the server re-checks `requireStaff()` before every inference. No new auth or database is created.
+- The request uses closed selections for service, care needs, current journey step, existing
+  nurse-set tier and routine/complaint/incident category. There is intentionally no free-text
+  box or patient lookup: names, contact details, identifiers, notes and dates cannot be sent.
+  The strict schema rejects extra fields on both client and server.
+- The default `openai/gpt-6-astra` model uses Responses through `@lovable.dev/ai-gateway`.
+  Workspace availability was confirmed; generated contracts are in `src/generated/ai-gateway`
+  and loaded by `src/ai-gateway.types.ts`. Model calls live only in `src/server/sop-assistant.ts`.
+- Reference facts come from `care-rules.ts`. AI selects relevant numbered SOP steps and explains
+  them. The next action is constrained server-side and displayed as canonical SOP text; conflicting,
+  incomplete or refused responses are not displayed. A nurse still sets the tier and care plan.
+  Red/Amber guidance appears immediately and must not wait for AI. No clinical diagnosis,
+  prescriptions, appointments, assignments or record updates are performed.
+- Inputs/results live only in page state, not localStorage, patient records or audit events.
+  AI Gateway and its model provider process the anonymous request. App error logs contain only
+  error codes and correlation IDs, never request or response content. Staff review is required.
+- SDK safe transport retries remain default; there is no application replay loop or automatic
+  model substitution. Failures preserve selections and explain credits/access/usage limitations.
+- **Vercel setup:** configure a project/workspace AI Gateway `LOVABLE_API_KEY` as a server-only
+  Vercel secret (never `VITE_*`, never commit it), then redeploy. The SDK reads it automatically;
+  no explicit `apiKey` option is supplied. The existing Rama Cares `DATABASE_URL` must be present
+  for staff sign-in. Preview already has Gateway access but lacks database credentials, so real
+  signed-in end-to-end testing here is blocked. No production secrets or deployments were changed.
+- A real anonymous elderly-care request was generated successfully. Privacy, SOP, auth ordering
+  and retry flows have tests beside their modules; UI tests mock inference. Production signed-in
+  readback still requires verification on the configured Vercel deployment.
 
 ## Notifications (ADR-012, ADR-014, ADR-015)
 

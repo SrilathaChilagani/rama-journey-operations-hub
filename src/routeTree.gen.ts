@@ -20,6 +20,7 @@ import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as PatientsRouteImport } from './routes/patients'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ShiftsRouteImport } from './routes/shifts'
+import { Route as SopAssistantRouteImport } from './routes/sop-assistant'
 import { Route as StaffRouteImport } from './routes/staff'
 import { Route as ServicesSlugRouteImport } from './routes/services.$slug'
 
@@ -78,6 +79,11 @@ const ShiftsRoute = ShiftsRouteImport.update({
   path: '/shifts',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SopAssistantRoute = SopAssistantRouteImport.update({
+  id: '/sop-assistant',
+  path: '/sop-assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StaffRoute = StaffRouteImport.update({
   id: '/staff',
   path: '/staff',
@@ -101,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/patients': typeof PatientsRoute
   '/privacy': typeof PrivacyRoute
   '/shifts': typeof ShiftsRoute
+  '/sop-assistant': typeof SopAssistantRoute
   '/staff': typeof StaffRoute
   '/services/$slug': typeof ServicesSlugRoute
 }
@@ -116,6 +123,7 @@ export interface FileRoutesByTo {
   '/patients': typeof PatientsRoute
   '/privacy': typeof PrivacyRoute
   '/shifts': typeof ShiftsRoute
+  '/sop-assistant': typeof SopAssistantRoute
   '/staff': typeof StaffRoute
   '/services/$slug': typeof ServicesSlugRoute
 }
@@ -132,6 +140,7 @@ export interface FileRoutesById {
   '/patients': typeof PatientsRoute
   '/privacy': typeof PrivacyRoute
   '/shifts': typeof ShiftsRoute
+  '/sop-assistant': typeof SopAssistantRoute
   '/staff': typeof StaffRoute
   '/services/$slug': typeof ServicesSlugRoute
 }
@@ -149,6 +158,7 @@ export interface FileRouteTypes {
     | '/patients'
     | '/privacy'
     | '/shifts'
+    | '/sop-assistant'
     | '/staff'
     | '/services/$slug'
   fileRoutesByTo: FileRoutesByTo
@@ -164,6 +174,7 @@ export interface FileRouteTypes {
     | '/patients'
     | '/privacy'
     | '/shifts'
+    | '/sop-assistant'
     | '/staff'
     | '/services/$slug'
   id:
@@ -179,6 +190,7 @@ export interface FileRouteTypes {
     | '/patients'
     | '/privacy'
     | '/shifts'
+    | '/sop-assistant'
     | '/staff'
     | '/services/$slug'
   fileRoutesById: FileRoutesById
@@ -195,6 +207,7 @@ export interface RootRouteChildren {
   PatientsRoute: typeof PatientsRoute
   PrivacyRoute: typeof PrivacyRoute
   ShiftsRoute: typeof ShiftsRoute
+  SopAssistantRoute: typeof SopAssistantRoute
   StaffRoute: typeof StaffRoute
   ServicesSlugRoute: typeof ServicesSlugRoute
 }
@@ -278,6 +291,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShiftsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sop-assistant': {
+      id: '/sop-assistant'
+      path: '/sop-assistant'
+      fullPath: '/sop-assistant'
+      preLoaderRoute: typeof SopAssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/staff': {
       id: '/staff'
       path: '/staff'
@@ -307,6 +327,7 @@ const rootRouteChildren: RootRouteChildren = {
   PatientsRoute: PatientsRoute,
   PrivacyRoute: PrivacyRoute,
   ShiftsRoute: ShiftsRoute,
+  SopAssistantRoute: SopAssistantRoute,
   StaffRoute: StaffRoute,
   ServicesSlugRoute: ServicesSlugRoute,
 }

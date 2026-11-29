@@ -199,6 +199,7 @@ const NAV = [
   { to: "/caregivers", label: "Caregivers" },
   { to: "/shifts", label: "Daily care log" },
   { to: "/incidents", label: "Incidents & complaints" },
+  { to: "/sop-assistant", label: "SOP assistant" },
   { to: "/notifications", label: "Notifications" },
   { to: "/staff", label: "Staff logins", adminOnly: true },
   { to: "/audit", label: "Audit log", adminOnly: true },

@@ -3,7 +3,7 @@
 > Source of truth for project status and the log of every change the user requests.
 > Update at the end of every session. Newest dated section at the bottom of "Done".
 
-Last updated: 2026-11-29 — Claude Code (audit-log implementation in Lovable; live activation pending)
+Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovable; deployment verification pending)
 
 ## ✅ Done / Working
 ### 2026-11-23
@@ -109,6 +109,16 @@ Last updated: 2026-11-29 — Claude Code (audit-log implementation in Lovable; l
   (not yet in Vercel). 53 tests pass.
 
 ### 2026-11-29
+- Audit implementation reconciled from Lovable commit `b1d1474`; production activation still pending.
+- Staff SOP assistant implemented at /sop-assistant (ADR-017): non-identifying care selections,
+  existing staff sign-in, AI Gateway default Responses model, relevant journey steps and canonical
+  SOP-checked next action. No patient lookups, free text, persistence or console mutations.
+  Real anonymous elderly-care inference succeeded. All 109 tests passed, including 30 new assistant
+  privacy/SOP/auth/inference/UI cases. Build OK. Signed-out gate checked at 375/843/1280 px;
+  signed-in form/result checked using isolated fixtures at 320/375/843/1280 px without overflow
+  or page errors; urgent warning, confirmation, clear and stale-result invalidation verified.
+  Live signed-in inference remains unverified: sandbox has no DATABASE_URL; Vercel AI key
+  configuration has not been inspected or changed. README documents server-only key setup.
 - Staff sign-in confirmed already built (`8e451c9`); no replacement authentication added.
 - Mobile booking implementation saved as `2af422b` (Lovable); reconciled at audit-log task start.
 - Mobile assessment booking: care/contact/review steps, shared enquiry validation, editable review,
@@ -127,6 +137,8 @@ Last updated: 2026-11-29 — Claude Code (audit-log implementation in Lovable; l
   credentials available in sandbox. README and ADR-016 cover activation and coverage.
 
 ## 🐞 Known Issues / Limitations
+- SOP assistant needs the AI Gateway server key on Vercel and a real signed-in verification;
+  sandbox inference is configured but its existing database credentials are absent.
 - Audit recording is not live until migration 007 is applied to Rama Cares DB and
   STAFF_AUDIT_ENABLED=true is set on Vercel followed by redeploy; do not claim historical coverage.
 - This Lovable sandbox has no DATABASE_URL; booking saves must be verified on the configured Vercel deployment.
@@ -150,6 +162,8 @@ Last updated: 2026-11-29 — Claude Code (audit-log implementation in Lovable; l
   as `env -u VERCEL_TOKEN vercel …` (or remove it from the profile).
 
 ## 📋 Next Up (open items from README)
+0a. **SOP assistant deployment** — configure server-only AI Gateway key on Vercel, redeploy,
+    and verify a real staff request/readback. Requires existing database/session and deployment access.
 0. **Audit activation** — apply migration 007, set STAFF_AUDIT_ENABLED=true on Vercel, redeploy;
    sign in as admin, make a console change and verify audit readback/filters. Needs existing DB access.
 1. **Messaging go-live** — ~~Resend~~ done 2026-11-28. Twilio upgrade; WhatsApp sandbox test; then
@@ -192,3 +206,4 @@ Last updated: 2026-11-29 — Claude Code (audit-log implementation in Lovable; l
 | 2026-11-29 | Check whether Claude had already built staff sign-in before creating it | Done — already built (`ca03234`, `c9d24b3`, `3cb1832`); `/console` verified to show the sign-in gate when signed out; nothing new created | — |
 | 2026-11-29 | Build mobile-friendly booking | Done — UI/tests verified; database readback unavailable in this sandbox | `src/components/rc/AssessmentBooking.tsx`, booking tests, homepage and scoped styles |
 | 2026-11-29 | Add admin audit log for staff sign-ins, failed login attempts and important console changes with filters | In progress — implementation/tests done; live migration/activation blocked by missing database credentials | ADR-016; migration 007; src/server/audit.ts; src/lib/api/audit.ts; src/routes/audit.tsx; auth/console hooks |
+| 2026-11-29 | Staff-only AI Gateway assistant for non-identifying service requests and SOP next actions | Done — code/tests/real inference; live signed-in verification blocked | ADR-017; src/lib/sop-assistant.ts; src/lib/api/sop-assistant.ts; src/server/sop-assistant.ts; src/routes/sop-assistant.tsx; adjacent tests |
