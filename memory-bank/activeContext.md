@@ -39,6 +39,10 @@
 - Owner prefers no yes/no confirmations — proceed and finish.
 
 ## Next Action
+- **Now:** owner is joining the Twilio WhatsApp sandbox (Rama Cares subaccount). When they send the
+  staff numbers: set `TWILIO_WHATSAPP_FROM=whatsapp:+14155238886` + `STAFF_ALERT_WHATSAPP` in
+  `.env.local` and Vercel (NOT the `TWILIO_WA_CONTENT_*` — sandbox is free text only), redeploy,
+  live test with a ZZ enquiry, delete test rows.
 - Configure the AI Gateway server key on the existing Vercel project, redeploy, and verify a
   real staff SOP request reads back its relevant steps/next action. Keep the current auth/database.
 - Apply migration 007 in the existing Rama Cares database, enable STAFF_AUDIT_ENABLED on Vercel,

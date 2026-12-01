@@ -48,4 +48,10 @@ Unknown slug → `notFound()`.
 ## Owner decisions on record
 - Find-care search/map/booking flow was **rolled back at the owner's request** (2026-11-23,
   `3a7957f`). Any future version must still respect the assessment gate.
-- A domain is booked; to be connected later.
+- Domain ramacares.in connected to Vercel (2026-11-28).
+- **Rama Cares stays legally separate from CalDoc's US company** (2026-11-30): its own entity (Indian
+  entity or sole proprietor for now), own Twilio subaccount/account, own Meta business portfolio,
+  own WhatsApp sender. Don't run Rama Cares accounts, billing or the privacy policy's data
+  controller under the CalDoc US company. Why: WhatsApp display-name/business verification,
+  DPDP data-controller identity, and Indian tax/GST — plus ADR-007/008 separation.
+- WhatsApp through Twilio for now; Meta direct later (ADR-015).

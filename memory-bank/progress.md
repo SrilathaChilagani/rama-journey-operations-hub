@@ -209,3 +209,4 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 | 2026-11-29 | Staff-only AI Gateway assistant for non-identifying service requests and SOP next actions | Done — code/tests/real inference; live signed-in verification blocked | ADR-017; src/lib/sop-assistant.ts; src/lib/api/sop-assistant.ts; src/server/sop-assistant.ts; src/routes/sop-assistant.tsx; adjacent tests |
 
 - 2026-11-29 | Family portal: show care request status (all 8 steps done/current/upcoming) and next actions for Rama Cares and the family | Done | src/lib/care-rules.ts (familyRequestStatus), src/lib/family-status.test.ts, src/routes/family.tsx
+| 2026-11-30 | Keep Rama Cares separate from the CalDoc US company (don't use it for Rama Cares accounts) | Done — recorded in productContext | `memory-bank/productContext.md` |
