@@ -136,15 +136,23 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
   Production migration/activation and real signed-in browser readback remain unverified: no database
   credentials available in sandbox. README and ADR-016 cover activation and coverage.
 
+### 2026-12-01
+- **Own Twilio account for Rama Cares** (off CalDoc's): new account "RamaCares", upgraded (Full),
+  $20 balance. Created Verify service "Rama Cares" (6-digit, don't-share warning, lookup on).
+  Recreated + submitted the 4 WhatsApp Content templates (status "received", UTILITY); new
+  `TWILIO_WA_CONTENT_*` SIDs in `.env.local`. Vercel prod + preview `TWILIO_ACCOUNT_SID`,
+  `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` switched to the new account; redeployed.
+  Staff phone numbers in the DB are unchanged (Verify doesn't need verified numbers on a Full account).
+
 ## 🐞 Known Issues / Limitations
 - SOP assistant needs the AI Gateway server key on Vercel and a real signed-in verification;
   sandbox inference is configured but its existing database credentials are absent.
 - Audit recording is not live until migration 007 is applied to Rama Cares DB and
   STAFF_AUDIT_ENABLED=true is set on Vercel followed by redeploy; do not claim historical coverage.
 - This Lovable sandbox has no DATABASE_URL; booking saves must be verified on the configured Vercel deployment.
-- Twilio subaccount (renamed Ourspace → "Rama Cares") is a **Trial**: SMS only to numbers verified in
-  that subaccount (none yet). Upgrade before staff go live. Owner's number verified (trial) and on file → owner now needs SMS code.
-- Twilio trial: family portal codes only reach numbers verified in the Rama Cares subaccount.
+- Old "Rama Cares" subaccount in CalDoc's Twilio is no longer used — owner to close it once live sign-in on the new account is confirmed.
+- Android Chrome full SMS auto-fill needs a custom Verify template ending `@ramacares.in #<code>` (Twilio support approval); keyboard suggestion works now.
+- Twilio console-only settings still to do: low-balance alert / auto-recharge, SMS geo permissions (India + family countries).
 - WhatsApp: `TWILIO_WHATSAPP_FROM` + `STAFF_ALERT_WHATSAPP` empty → no WhatsApp yet. Templates submitted (Twilio) — approval final once a Rama Cares sender exists. Sandbox can't send templates, only free text within 24 h of the recipient's last message (and sandbox membership lapses after ~3 days idle).
 - No inbound WhatsApp webhook — family replies on WhatsApp aren't seen by the app.
 - Resend API key is send-only (can't list domains) — fine for the app.
@@ -210,3 +218,4 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 
 - 2026-11-29 | Family portal: show care request status (all 8 steps done/current/upcoming) and next actions for Rama Cares and the family | Done | src/lib/care-rules.ts (familyRequestStatus), src/lib/family-status.test.ts, src/routes/family.tsx
 | 2026-11-30 | Keep Rama Cares separate from the CalDoc US company (don't use it for Rama Cares accounts) | Done — recorded in productContext | `memory-bank/productContext.md` |
+| 2026-12-01 | Move Rama Cares to its own new Twilio account (off CalDoc's) and make it production-ready | Done (switched + redeployed) — awaiting owner's live SMS sign-in test, sandbox join, then WhatsApp sender (needs Facebook) | Twilio + Vercel env |
