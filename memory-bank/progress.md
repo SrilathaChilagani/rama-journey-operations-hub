@@ -230,3 +230,4 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 | 2026-11-30 | Keep Rama Cares separate from the CalDoc US company (don't use it for Rama Cares accounts) | Done — recorded in productContext | `memory-bank/productContext.md` |
 | 2026-12-01 | Move Rama Cares to its own new Twilio account (off CalDoc's) and make it production-ready | Done — live SMS sign-in confirmed; compliance profile approved. Remaining: close old subaccount, sandbox join, WhatsApp sender (needs Facebook) | Twilio + Vercel env |
 | 2026-12-01 | Turn on WhatsApp alerts with the new Rama Cares sender (+91 91826 83228) and test numbers | In progress — env set in Vercel; waiting for template approval, then redeploy + live test | Vercel env |
+| 2026-12-01 | Turn on audit history (migration 007 + STAFF_AUDIT_ENABLED) and check the mobile booking form on the live site | In progress | `db/migrations/007_audit_log.sql`, Vercel env |

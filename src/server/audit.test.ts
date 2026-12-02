@@ -45,6 +45,10 @@ beforeAll(async () => {
   await state.db.exec(readFileSync("db/migrations/003_console_data.sql", "utf8"));
   await state.db.exec(readFileSync("db/migrations/004_family_portal.sql", "utf8"));
   await state.db.exec(readFileSync("db/migrations/007_audit_log.sql", "utf8"));
+  // Test DB only: PGlite's clock is millisecond-coarse, so back-to-back events can share a timestamp
+  // and come back in random order. Real Postgres has microseconds; add a rising µs offset to match.
+  await state.db.exec(`create sequence audit_test_tick;
+    alter table public.audit_events alter column occurred_at set default clock_timestamp() + nextval('audit_test_tick') * interval '1 microsecond';`);
   await sql(`insert into staff_users (id, name, email, role, password_hash) values ($1, 'Test Admin', 'admin@example.test', 'admin', 'valid-password'), ($2, 'Test Staff', 'staff@example.test', 'staff', 'valid-password')`, [ADMIN, STAFF]);
 }, 30000);
 afterAll(async () => { await state.db?.close(); });
@@ -196,7 +200,8 @@ describe("staff authentication audit", () => {
     expect((await sql("select details from audit_events where action = 'staff.sign_in' order by occurred_at desc limit 1"))[0]?.["details"]).toEqual({ method: "trusted_device" });
     state.cookies.delete("rc_challenge");
     await verifyCode("123456", false);
-    expect((await sql("select details from audit_events order by occurred_at desc limit 1"))[0]?.["details"]).toEqual({ reason: "expired_code" });
+    // PGlite timestamps are millisecond-coarse, so events in the same ms can tie — match by content, not order.
+    expect(await sql("select actor_id from audit_events where details = '{\"reason\":\"expired_code\"}'::jsonb")).toHaveLength(1);
   });
   it("records staff-account creation, role changes and password resets with the admin actor", async () => {
     await login("admin@example.test", "valid-password");
@@ -207,9 +212,10 @@ describe("staff authentication audit", () => {
     expect(await updateStaffUser({ id: created, name: "Test New Staff", phone: "", role: "admin", active: true })).toEqual({ ok: true });
     expect(await resetStaffPassword({ id: created, password: "synthetic-new-password" })).toEqual({ ok: true });
     const events = (await readAudit({ category: "staff" })).rows;
-    expect(events.map((event) => event.action)).toEqual(["staff.password_reset", "staff.updated", "staff.created"]);
+    // Same-millisecond events can tie in PGlite, so compare as a set rather than by position.
+    expect(events.map((event) => event.action).sort()).toEqual(["staff.created", "staff.password_reset", "staff.updated"]);
     expect(events.every((event) => event.actorId === ADMIN && event.targetId === created)).toBe(true);
-    expect(events[1]?.details).toEqual({ fields: ["role"] });
+    expect(events.find((event) => event.action === "staff.updated")?.details).toEqual({ fields: ["role"] });
     expect(JSON.stringify(events)).not.toContain("synthetic");
   });
 });
