@@ -40,7 +40,7 @@
 
 ## Next Action
 - **2026-12-01:** Rama Cares now on its OWN Twilio account (Full). Live SMS sign-in
-  CONFIRMED. Owner to close the old subaccount in CalDoc's Twilio; set low-balance alert + SMS geo
+  CONFIRMED. Old CalDoc subaccount closed. Owner joining WhatsApp sandbox; set low-balance alert + SMS geo
   permissions in Twilio Console. Then sandbox join (new
   account's phrase) + staff numbers.
 - **Now:** owner is joining the Twilio WhatsApp sandbox (Rama Cares subaccount). When they send the

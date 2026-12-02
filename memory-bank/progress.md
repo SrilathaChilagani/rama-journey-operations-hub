@@ -148,7 +148,7 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
   Server now logs Twilio Verify error codes (`src/server/twilio.ts`) so Vercel logs show the reason.
 - Fixed by owner: own number added as Verified Caller ID; Primary Customer Profile "Rama Cares"
   **twilio-approved** (2026-12-01) → SMS to any number allowed. **Live SMS sign-in on the new
-  account confirmed by owner (2026-12-01).**
+  account confirmed by owner (2026-12-01).** Old subaccount in CalDoc's Twilio closed by owner.
 
 ## 🐞 Known Issues / Limitations
 - 2 audit tests (Lovable `b1d1474`, `src/server/audit.test.ts`) fail locally: expected-order mismatches (`expired_code` vs `trusted_device`; `staff.password_reset` vs `staff.updated`). Pre-existing, not caused by Twilio work; audit is off (migration 007 not applied). 110/112 pass.
@@ -157,7 +157,6 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 - Audit recording is not live until migration 007 is applied to Rama Cares DB and
   STAFF_AUDIT_ENABLED=true is set on Vercel followed by redeploy; do not claim historical coverage.
 - This Lovable sandbox has no DATABASE_URL; booking saves must be verified on the configured Vercel deployment.
-- Old "Rama Cares" subaccount in CalDoc's Twilio is no longer used — owner to close it once live sign-in on the new account is confirmed.
 - Android Chrome full SMS auto-fill needs a custom Verify template ending `@ramacares.in #<code>` (Twilio support approval); keyboard suggestion works now.
 - Twilio console-only settings still to do: low-balance alert / auto-recharge, SMS geo permissions (India + family countries).
 - WhatsApp: `TWILIO_WHATSAPP_FROM` + `STAFF_ALERT_WHATSAPP` empty → no WhatsApp yet. Templates submitted (Twilio) — approval final once a Rama Cares sender exists. Sandbox can't send templates, only free text within 24 h of the recipient's last message (and sandbox membership lapses after ~3 days idle).
