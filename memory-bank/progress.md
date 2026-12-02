@@ -148,6 +148,7 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
   Server now logs Twilio Verify error codes (`src/server/twilio.ts`) so Vercel logs show the reason.
 
 ## 🐞 Known Issues / Limitations
+- 2 audit tests (Lovable `b1d1474`, `src/server/audit.test.ts`) fail locally: expected-order mismatches (`expired_code` vs `trusted_device`; `staff.password_reset` vs `staff.updated`). Pre-existing, not caused by Twilio work; audit is off (migration 007 not applied). 110/112 pass.
 - **SMS sign-in blocked on new Twilio account (21608)** until the Primary Compliance Profile is approved; staff/family numbers must be Verified Caller IDs meanwhile.
 - SOP assistant needs the AI Gateway server key on Vercel and a real signed-in verification;
   sandbox inference is configured but its existing database credentials are absent.
