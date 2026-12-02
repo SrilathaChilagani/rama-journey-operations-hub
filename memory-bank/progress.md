@@ -152,18 +152,26 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 - **Rama Cares WhatsApp sender live in Twilio:** +91 91826 83228, display name "Rama Cares", Online
   (Meta business portfolio + WABA created via Twilio self sign-up). Vercel prod + preview now have
   `TWILIO_WHATSAPP_FROM`, `STAFF_ALERT_WHATSAPP` (3 test/staff numbers) and the 4
-  `TWILIO_WA_CONTENT_*`. Templates were status "received" — waiting for Meta approval before redeploy + live test.
+  `TWILIO_WA_CONTENT_*`.
+- **WhatsApp templates were stuck at "received"** (submitted before the WABA existed → never
+  forwarded to Meta). Deleted and resubmitted → now **pending** Meta review; new Content SIDs in
+  `.env.local` + Vercel; redeployed. Live test before resubmission: WhatsApp alerts accepted by
+  Twilio but **undelivered 63016** (template not approved). Email alert sent fine.
+- **Audit history live:** fixed flaky audit tests (PGlite ms clock ties → test-only µs tick +
+  content matching; 112/112 pass ×15 runs, `da64036`); migration 007 applied (append-only guard
+  confirmed); `STAFF_AUDIT_ENABLED=true` on Vercel prod + preview; redeployed. Live probe: failed
+  sign-in for a fake email recorded as `staff.sign_in_failed` / invalid_credentials, no actor, no
+  email stored. That probe row stays (append-only by design).
+- **Mobile booking verified live** (iPhone 13 viewport): validation message, 3 steps, review,
+  "Assessment requested.", no page errors; enquiry saved; test rows deleted.
 
 ## 🐞 Known Issues / Limitations
-- 2 audit tests (Lovable `b1d1474`, `src/server/audit.test.ts`) fail locally: expected-order mismatches (`expired_code` vs `trusted_device`; `staff.password_reset` vs `staff.updated`). Pre-existing, not caused by Twilio work; audit is off (migration 007 not applied). 110/112 pass.
 - SOP assistant needs the AI Gateway server key on Vercel and a real signed-in verification;
   sandbox inference is configured but its existing database credentials are absent.
-- Audit recording is not live until migration 007 is applied to Rama Cares DB and
-  STAFF_AUDIT_ENABLED=true is set on Vercel followed by redeploy; do not claim historical coverage.
-- This Lovable sandbox has no DATABASE_URL; booking saves must be verified on the configured Vercel deployment.
+- Audit history only covers events from 2026-12-01 onward (no historical coverage).
 - Android Chrome full SMS auto-fill needs a custom Verify template ending `@ramacares.in #<code>` (Twilio support approval); keyboard suggestion works now.
 - Twilio console-only settings still to do: low-balance alert / auto-recharge, SMS geo permissions (India + family countries).
-- WhatsApp: `TWILIO_WHATSAPP_FROM` + `STAFF_ALERT_WHATSAPP` empty → no WhatsApp yet. Templates submitted (Twilio) — approval final once a Rama Cares sender exists. Sandbox can't send templates, only free text within 24 h of the recipient's last message (and sandbox membership lapses after ~3 days idle).
+- WhatsApp alerts won't deliver (63016) until Meta approves the 4 templates (pending since 2026-12-01 22:41 CST). Check: `bun run wa:twilio-templates`.
 - No inbound WhatsApp webhook — family replies on WhatsApp aren't seen by the app.
 - Resend API key is send-only (can't list domains) — fine for the app.
 - No automatic retry for failed notifications.
@@ -180,15 +188,14 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
   as `env -u VERCEL_TOKEN vercel …` (or remove it from the profile).
 
 ## 📋 Next Up (open items from README)
-0a. **SOP assistant deployment** — configure server-only AI Gateway key on Vercel, redeploy,
+0a. **SOP assistant** — owner decision needed (Lovable AI Gateway vs Claude direct vs off); then — configure server-only AI Gateway key on Vercel, redeploy,
     and verify a real staff request/readback. Requires existing database/session and deployment access.
-0. **Audit activation** — apply migration 007, set STAFF_AUDIT_ENABLED=true on Vercel, redeploy;
-   sign in as admin, make a console change and verify audit readback/filters. Needs existing DB access.
+0. ~~Audit activation~~ — done 2026-12-01. Owner to open /audit once signed in.
 1. **Messaging go-live** — ~~Resend~~ done 2026-11-28. Twilio upgrade; WhatsApp sandbox test; then
    register the Rama Cares WhatsApp sender in Twilio (needs Facebook login + Meta business portfolio
    in Meta's sign-up), copy `TWILIO_WA_CONTENT_*` + sender to Vercel. Meta direct later (ADR-014).
 1b. **Owner config** — privacy contact fields in `site-config.ts`. (Sentry done 2026-11-28.)
-2. **Booking go-live verification** — mobile assessment request UI done; verify save/readback on Vercel. Caregiver search and maps remain rolled back; must respect assessment gate if requested.
+2. ~~Booking go-live verification~~ — done 2026-12-01. Caregiver search and maps remain rolled back; must respect assessment gate if requested.
 3. **Prices and pay** — still `[TO SET]`.
 4. **Contact details** — phone/email/address not final.
 5. **Domain** — live at https://ramacares.in (2026-11-28). Resend verified.
@@ -229,5 +236,5 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 - 2026-11-29 | Family portal: show care request status (all 8 steps done/current/upcoming) and next actions for Rama Cares and the family | Done | src/lib/care-rules.ts (familyRequestStatus), src/lib/family-status.test.ts, src/routes/family.tsx
 | 2026-11-30 | Keep Rama Cares separate from the CalDoc US company (don't use it for Rama Cares accounts) | Done — recorded in productContext | `memory-bank/productContext.md` |
 | 2026-12-01 | Move Rama Cares to its own new Twilio account (off CalDoc's) and make it production-ready | Done — live SMS sign-in confirmed; compliance profile approved. Remaining: close old subaccount, sandbox join, WhatsApp sender (needs Facebook) | Twilio + Vercel env |
-| 2026-12-01 | Turn on WhatsApp alerts with the new Rama Cares sender (+91 91826 83228) and test numbers | In progress — env set in Vercel; waiting for template approval, then redeploy + live test | Vercel env |
-| 2026-12-01 | Turn on audit history (migration 007 + STAFF_AUDIT_ENABLED) and check the mobile booking form on the live site | In progress | `db/migrations/007_audit_log.sql`, Vercel env |
+| 2026-12-01 | Turn on WhatsApp alerts with the new Rama Cares sender (+91 91826 83228) and test numbers | In progress — live; templates resubmitted, pending Meta approval; then re-test delivery | Vercel env |
+| 2026-12-01 | Turn on audit history (migration 007 + STAFF_AUDIT_ENABLED) and check the mobile booking form on the live site | Done — audit live + probe recorded; booking verified on mobile; flaky audit tests fixed | `db/migrations/007_audit_log.sql`, Vercel env |

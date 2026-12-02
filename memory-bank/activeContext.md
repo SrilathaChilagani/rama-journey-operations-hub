@@ -39,6 +39,9 @@
 - Owner prefers no yes/no confirmations — proceed and finish.
 
 ## Next Action
+- **Now:** WhatsApp templates pending Meta review (resubmitted 22:41 CST 2026-12-01). When approved,
+  submit a ZZ test enquiry on ramacares.in, confirm Twilio status `delivered` to the 3 staff
+  numbers, delete test rows. Audit + booking done.
 - **2026-12-01:** Rama Cares now on its OWN Twilio account (Full). Live SMS sign-in
   CONFIRMED. Old CalDoc subaccount closed. Sandbox skipped — owner has a Facebook
   account now and is registering the real Rama Cares WhatsApp sender via Twilio (self sign-up);
