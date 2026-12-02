@@ -39,9 +39,9 @@
 - Owner prefers no yes/no confirmations — proceed and finish.
 
 ## Next Action
-- **2026-12-01:** Rama Cares now on its OWN Twilio account (Full). Live sign-in FAILED with 21608 →
-  owner: Trust Hub Primary Compliance Profile (submit) + Verified Caller ID for own number now;
-  retest sign-in; only then close the old subaccount in CalDoc's Twilio. Then sandbox join (new
+- **2026-12-01:** Rama Cares now on its OWN Twilio account (Full). 21608 fixed (compliance
+  profile approved, owner number verified). Owner retesting live sign-in; then close the old
+  subaccount in CalDoc's Twilio. Then sandbox join (new
   account's phrase) + staff numbers.
 - **Now:** owner is joining the Twilio WhatsApp sandbox (Rama Cares subaccount). When they send the
   staff numbers: set `TWILIO_WHATSAPP_FROM=whatsapp:+14155238886` + `STAFF_ALERT_WHATSAPP` in
