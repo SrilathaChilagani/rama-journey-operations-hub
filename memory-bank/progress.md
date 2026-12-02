@@ -142,9 +142,13 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
   Recreated + submitted the 4 WhatsApp Content templates (status "received", UTILITY); new
   `TWILIO_WA_CONTENT_*` SIDs in `.env.local`. Vercel prod + preview `TWILIO_ACCOUNT_SID`,
   `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` switched to the new account; redeployed.
-  Staff phone numbers in the DB are unchanged (Verify doesn't need verified numbers on a Full account).
+  Staff phone numbers in the DB are unchanged.
+- Live sign-in failed: Twilio **21608** — new account needs an approved **Primary Compliance Profile**
+  (Trust Hub) before texting unverified numbers. Workaround: add numbers as Verified Caller IDs.
+  Server now logs Twilio Verify error codes (`src/server/twilio.ts`) so Vercel logs show the reason.
 
 ## 🐞 Known Issues / Limitations
+- **SMS sign-in blocked on new Twilio account (21608)** until the Primary Compliance Profile is approved; staff/family numbers must be Verified Caller IDs meanwhile.
 - SOP assistant needs the AI Gateway server key on Vercel and a real signed-in verification;
   sandbox inference is configured but its existing database credentials are absent.
 - Audit recording is not live until migration 007 is applied to Rama Cares DB and

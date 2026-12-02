@@ -26,7 +26,10 @@ async function call(path: string, form: Record<string, string>, env: Env, fetchI
     },
     body: new URLSearchParams(form).toString(),
   });
-  const data = (await res.json().catch(() => ({}))) as { status?: string };
+  const data = (await res.json().catch(() => ({}))) as { status?: string; code?: number; message?: string };
+  // Keep Twilio's reason in the server log (e.g. 21608 compliance profile, 60410 fraud block);
+  // the user only sees a generic message. 404 on a used/expired check is expected — not logged.
+  if (!res.ok && res.status !== 404) console.error(`Twilio Verify ${path} failed: ${res.status} ${data.code ?? ""} ${data.message ?? ""}`);
   return { ok: res.ok, status: data.status };
 }
 
