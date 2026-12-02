@@ -149,6 +149,10 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 - Fixed by owner: own number added as Verified Caller ID; Primary Customer Profile "Rama Cares"
   **twilio-approved** (2026-12-01) → SMS to any number allowed. **Live SMS sign-in on the new
   account confirmed by owner (2026-12-01).** Old subaccount in CalDoc's Twilio closed by owner.
+- **Rama Cares WhatsApp sender live in Twilio:** +91 91826 83228, display name "Rama Cares", Online
+  (Meta business portfolio + WABA created via Twilio self sign-up). Vercel prod + preview now have
+  `TWILIO_WHATSAPP_FROM`, `STAFF_ALERT_WHATSAPP` (3 test/staff numbers) and the 4
+  `TWILIO_WA_CONTENT_*`. Templates were status "received" — waiting for Meta approval before redeploy + live test.
 
 ## 🐞 Known Issues / Limitations
 - 2 audit tests (Lovable `b1d1474`, `src/server/audit.test.ts`) fail locally: expected-order mismatches (`expired_code` vs `trusted_device`; `staff.password_reset` vs `staff.updated`). Pre-existing, not caused by Twilio work; audit is off (migration 007 not applied). 110/112 pass.
@@ -225,3 +229,4 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 - 2026-11-29 | Family portal: show care request status (all 8 steps done/current/upcoming) and next actions for Rama Cares and the family | Done | src/lib/care-rules.ts (familyRequestStatus), src/lib/family-status.test.ts, src/routes/family.tsx
 | 2026-11-30 | Keep Rama Cares separate from the CalDoc US company (don't use it for Rama Cares accounts) | Done — recorded in productContext | `memory-bank/productContext.md` |
 | 2026-12-01 | Move Rama Cares to its own new Twilio account (off CalDoc's) and make it production-ready | Done — live SMS sign-in confirmed; compliance profile approved. Remaining: close old subaccount, sandbox join, WhatsApp sender (needs Facebook) | Twilio + Vercel env |
+| 2026-12-01 | Turn on WhatsApp alerts with the new Rama Cares sender (+91 91826 83228) and test numbers | In progress — env set in Vercel; waiting for template approval, then redeploy + live test | Vercel env |
