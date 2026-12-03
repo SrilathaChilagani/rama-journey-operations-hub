@@ -1,7 +1,7 @@
 import mark from "@/assets/rama-cares-mark.png";
 
 /** Rama Cares brand logo: the official mark beside the "Rama Cares" wordmark. */
-export function RamaLogo({ className = "", showTagline = true }: { className?: string; showTagline?: boolean }) {
+export function RamaLogo({ className = "", showTagline = false }: { className?: string; showTagline?: boolean }) {
   return (
     <span className={`flex min-w-0 items-center gap-2.5 ${className}`}>
       <img src={mark} alt="" width={46} height={44} className="h-11 w-auto shrink-0" />
