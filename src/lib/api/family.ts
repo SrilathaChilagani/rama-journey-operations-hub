@@ -4,6 +4,8 @@
 import { Refusal } from "@/lib/errors";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { acceptPlan, listPlanRows } from "@/server/care-plans";
+import type { CarePlan } from "@/lib/care-plan";
 import type { Cadre, Severity, Tier } from "@/lib/care-rules";
 import { normalizePhone } from "@/lib/phone";
 import {
@@ -57,6 +59,7 @@ export type FamilyView = {
   incidents: { id: string; severity: Severity; kind: string; at: string; resolved: boolean }[];
   concerns: { id: string; text: string; at: string; acknowledgedAt: string | null; resolvedAt: string | null; raisedBy: string }[];
   prefs: { daily: boolean; incidents: boolean };
+  carePlan: CarePlan | null;
 };
 
 export const familyView = createServerFn({ method: "GET" })
@@ -91,6 +94,7 @@ export const familyView = createServerFn({ method: "GET" })
            from complaints k join family_contacts f on f.id = k.raised_by_contact
           where k.patient_id = $1 order by k.received_at desc limit 60`, [data.patientId]),
     ]);
+    const plans = await listPlanRows(data.patientId);
     return {
       patient: {
         name: p.name, age: Number(p.age), serviceLine: p.service_line, journeyStep: Number(p.journey_step),
@@ -102,7 +106,24 @@ export const familyView = createServerFn({ method: "GET" })
       incidents: incidents.map((i) => ({ id: i.id, severity: i.severity, kind: i.kind, at: iso(i.occurred_at)!, resolved: i.resolved_at != null })),
       concerns: concerns.map((k) => ({ id: k.id, text: k.text, at: iso(k.received_at)!, acknowledgedAt: iso(k.acknowledged_at), resolvedAt: iso(k.resolved_at), raisedBy: k.raised_by })),
       prefs: prefs ?? { daily: true, incidents: true },
+      // The plan the family can see: the one sent to them, else the accepted one. Drafts stay internal.
+      carePlan: plans.find((c) => c.status === "sent") ?? plans.find((c) => c.status === "accepted") ?? null,
     };
+  });
+
+/** A family member accepts the care plan & quote that staff sent them. Staff get an email. */
+export const familyAcceptPlan = createServerFn({ method: "POST" })
+  .validator(z.object({ patientId: z.string().uuid(), planId: z.string().uuid() }))
+  .handler(async ({ data }) => {
+    const link = await requireFamilyAccess(data.patientId);
+    const [own] = await query<{ id: string }>(`select id from care_plans where id = $1 and patient_id = $2`, [data.planId, data.patientId]);
+    if (!own) throw new Refusal("This plan isn't available.");
+    await acceptPlan(null, data.planId, link.contactName, "family_portal");
+    await notifyStaff("plan_accepted", {
+      subject: `Care plan accepted: ${link.patientName}`,
+      body: `Rama Cares — ${link.contactName} accepted the care plan and quote for ${link.patientName} in the family portal.\n\nNext: match and introduce the caregiver (journey step 4).${baseUrl() ? `\nOpen: ${baseUrl()}/patients` : ""}`,
+    }, data.patientId, ["email"]);
+    return { ok: true as const };
   });
 
 export const familyRaiseConcern = createServerFn({ method: "POST" })

@@ -43,7 +43,9 @@
 
 ## Next Action
 - WhatsApp inbox LIVE. Owner to send a real WhatsApp to +91 91826 83228 and reply from /whatsapp.
-- Lifecycle build (ADR-022) LIVE; owner to click through signed in. Remaining gaps: care plan & quote, service-page body
+- **Care plan & quote (ADR-023) + contact details committed locally, NOT pushed.** Waiting for owner's
+  "apply migration 011" (getConsole reads care_plans, so code must not deploy before it).
+- Lifecycle build (ADR-022) LIVE; owner to click through signed in. Remaining gaps: service-page body
   restyle, Terms page, contact details.
 - **2026-12-03:** WhatsApp alerts LIVE (templates approved, delivery confirmed). SOP assistant wired (Opus 5.5, SDK)
   but Anthropic account needs credit → then live test at /sop-assistant; owner's privacy/contact details; WhatsApp chat-button number; Meta business verification.

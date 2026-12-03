@@ -7,6 +7,7 @@ export const AUDIT_ACTIONS = [
   "complaint.created", "complaint.status_changed", "family.access_granted", "family.access_removed", "enquiry.status_changed",
   "whatsapp.reply_sent", "whatsapp.handled",
   "patient.details_updated", "enquiry.note_added", "enquiry.follow_up_set", "care_note.created", "care_note.task_done",
+  "care_plan.saved", "care_plan.sent", "care_plan.accepted", "care_plan.declined", "care_plan.revised",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 export const ACTION_LABELS: Record<AuditAction, string> = {
@@ -21,6 +22,8 @@ export const ACTION_LABELS: Record<AuditAction, string> = {
   "whatsapp.reply_sent": "WhatsApp reply sent", "whatsapp.handled": "WhatsApp conversation marked handled",
   "patient.details_updated": "Patient details edited", "enquiry.note_added": "Lead note added", "enquiry.follow_up_set": "Lead follow-up date set",
   "care_note.created": "Handover / note / task added", "care_note.task_done": "Task marked done",
+  "care_plan.saved": "Care plan & quote saved", "care_plan.sent": "Care plan & quote sent to family", "care_plan.accepted": "Care plan & quote accepted",
+  "care_plan.declined": "Care plan & quote declined", "care_plan.revised": "Care plan revision started",
 };
 export const AUDIT_CATEGORIES = ["sign-in", "staff", "care"] as const;
 export function auditCategory(action: AuditAction): (typeof AUDIT_CATEGORIES)[number] {
@@ -30,7 +33,7 @@ export function auditCategory(action: AuditAction): (typeof AUDIT_CATEGORIES)[nu
 
 // Only field names and fixed reason codes: never passwords, SMS codes, tokens, patient notes or contact values.
 export const auditDetailsSchema = z.object({
-  fields: z.array(z.enum(["name", "role", "phone", "active", "cadre", "languages", "status", "tier", "caregiver", "backup", "journey_step", "last_nurse_visit", "acknowledged", "resolved", "relationship", "intake", "age", "condition", "guardian", "guardian_phone", "service_line", "follow_up", "lost_reason", "handover", "note", "task"])).max(16).optional(),
+  fields: z.array(z.enum(["name", "role", "phone", "active", "cadre", "languages", "status", "tier", "caregiver", "backup", "journey_step", "last_nurse_visit", "acknowledged", "resolved", "relationship", "intake", "age", "condition", "guardian", "guardian_phone", "service_line", "follow_up", "lost_reason", "handover", "note", "task", "care_plan"])).max(16).optional(),
   reason: z.enum(["invalid_credentials", "locked", "wrong_code", "expired_code", "sms_unavailable", "caregiver_left", "family_request", "tier_change", "care_closed", "reassigned", "other"]).optional(),
   method: z.enum(["password", "trusted_device", "sms"]).optional(),
 }).strict();

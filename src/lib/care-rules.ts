@@ -102,9 +102,10 @@ export function complaintDeadlines(received: string) {
 }
 
 /** Why a patient can't move to the next journey step, or null if they can. Same rule in UI and server. */
-export function advanceBlockReason(p: { journeyStep: number; tier: Tier | null; caregiverId: string | null }): string | null {
+export function advanceBlockReason(p: { journeyStep: number; tier: Tier | null; caregiverId: string | null; carePlanAccepted: boolean }): string | null {
   if (p.journeyStep >= 8) return "The care journey is already closed.";
   if (p.journeyStep === 2 && !p.tier) return "A nurse must set the tier at the home assessment first.";
+  if (p.journeyStep === 3 && !p.carePlanAccepted) return "Record the family's acceptance of the care plan and quote first.";
   if (p.journeyStep === 4 && !p.caregiverId) return "Assign a caregiver before care starts.";
   return null;
 }

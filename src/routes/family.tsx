@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button";
 import { JOURNEY, TIERS, familyRequestStatus, nextNurseVisitDue, type Severity } from "@/lib/care-rules";
 import { whatsappLink } from "@/lib/enquiry";
 import { SITE_CONFIG } from "@/lib/site-config";
+import { ACCEPT_METHODS, PACKAGES, quoteTotals, rupees, serviceLabel, type CarePlan } from "@/lib/care-plan";
 import {
-  familyConsent, familyMe, familyRaiseConcern, familyResend, familySetPrefs, familySignOut, familyStart, familyVerify, familyView,
+  familyAcceptPlan, familyConsent, familyMe, familyRaiseConcern, familyResend, familySetPrefs, familySignOut, familyStart, familyVerify, familyView,
   type FamilyLink, type FamilyView,
 } from "@/lib/api/family";
 
@@ -286,6 +287,8 @@ function Portal({ links }: { links: FamilyLink[] }) {
 
       <RequestStatus journeyStep={p.journeyStep} />
 
+      {view.carePlan && <FamilyPlan plan={view.carePlan} patientId={patientId} onAccepted={load} />}
+
       <section className="home-container grid gap-5 py-10 md:grid-cols-3">
         <TeamCard title="Caregiver" person={view.caregiver} empty="We'll introduce your caregiver once the care plan is agreed." />
         <TeamCard title="Named backup" person={view.backup} empty="A backup caregiver is introduced in the first week of care." />
@@ -370,6 +373,69 @@ function TeamCard({ title, person, empty }: { title: string; person: FamilyView[
         </>
       ) : <p className="text-sm text-muted-foreground">{empty}</p>}
     </InfoCard>
+  );
+}
+
+const planDay = (d: string | null) => (d ? new Date(`${d.slice(0, 10)}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }) : "");
+
+// The care plan & quote sent to the family: read it in full and agree to it here.
+function FamilyPlan({ plan, patientId, onAccepted }: { plan: CarePlan; patientId: string; onAccepted: () => Promise<void> | void }) {
+  const [open, setOpen] = useState(plan.status === "sent");
+  const [busy, setBusy] = useState(false);
+  const [agree, setAgree] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const t = quoteTotals(plan.lineItems, plan.discountPaise, plan.gstPercent);
+  const accept = async () => {
+    setBusy(true); setError(null);
+    try { await familyAcceptPlan({ data: { patientId, planId: plan.id } }); await onAccepted(); }
+    catch (e) { setError(e instanceof Error ? e.message : "Couldn't record your acceptance. Please try again."); }
+    finally { setBusy(false); }
+  };
+  return (
+    <section className="home-container pt-10">
+      <div className={`rounded-lg border bg-card p-5 ${plan.status === "sent" ? "border-primary" : "border-border"}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-semibold">Your care plan & quote</h2>
+            <p className="text-sm text-muted-foreground">{plan.status === "sent" ? "Please read it and let us know if it looks right." : `Agreed by ${plan.acceptedBy} on ${planDay(plan.acceptedAt)}${plan.acceptedMethod ? ` (${ACCEPT_METHODS[plan.acceptedMethod].toLowerCase()})` : ""}.`}</p>
+          </div>
+          <span className="text-lg font-semibold">{rupees(plan.totalPaise)}</span>
+        </div>
+        {!open && <button className="mt-3 text-sm text-primary underline" onClick={() => setOpen(true)}>Show the plan</button>}
+        {open && (
+          <div className="mt-4 space-y-4 text-sm">
+            {plan.goals && <div><h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Care goals</h3><p className="mt-1 whitespace-pre-wrap">{plan.goals}</p></div>}
+            <div><h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Care arrangement</h3>
+              <p className="mt-1">{[plan.shiftPattern, PACKAGES[plan.package], plan.startOn && `proposed start ${planDay(plan.startOn)}`].filter(Boolean).join(" · ")}</p>
+              {plan.services.length > 0 && <ul className="mt-2 grid list-disc gap-x-6 pl-5 sm:grid-cols-2">{plan.services.map((sv) => <li key={sv}>{serviceLabel(sv)}</li>)}</ul>}
+            </div>
+            {plan.routine && <div><h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Daily routine</h3><p className="mt-1 whitespace-pre-wrap">{plan.routine}</p></div>}
+            {plan.redFlags && <div><h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">When we call the nurse or 108</h3><p className="mt-1 whitespace-pre-wrap">{plan.redFlags}</p></div>}
+            <div><h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Quote</h3>
+              <ul className="mt-1 divide-y divide-border">
+                {plan.lineItems.map((l, i) => <li key={i} className="flex justify-between gap-3 py-1.5"><span>{l.label} <span className="text-muted-foreground">× {l.qty}{l.unit && ` ${l.unit}`}</span></span><span>{rupees(l.qty * l.unitPricePaise)}</span></li>)}
+              </ul>
+              <dl className="mt-2 ml-auto grid max-w-xs grid-cols-2 gap-x-4 text-right">
+                {(t.discount > 0 || plan.gstPercent > 0) && <><dt className="text-muted-foreground">Subtotal</dt><dd>{rupees(t.subtotal)}</dd></>}
+                {t.discount > 0 && <><dt className="text-muted-foreground">Discount</dt><dd>− {rupees(t.discount)}</dd></>}
+                {plan.gstPercent > 0 && <><dt className="text-muted-foreground">GST {plan.gstPercent}%</dt><dd>{rupees(t.gst)}</dd></>}
+                <dt className="font-semibold">Total</dt><dd className="font-semibold">{rupees(t.total)}</dd>
+              </dl>
+              {plan.validUntil && <p className="mt-1 text-xs text-muted-foreground">Quote valid until {planDay(plan.validUntil)}.</p>}
+              {plan.notes && <p className="mt-2 whitespace-pre-wrap text-muted-foreground">{plan.notes}</p>}
+            </div>
+            {plan.status === "sent" && (
+              <div className="border-t border-border pt-4">
+                <label className="flex items-start gap-2"><input type="checkbox" className="mt-1 size-4 accent-primary" checked={agree} onChange={(e) => setAgree(e.target.checked)} /><span>I have read this care plan and quote and I agree to it. I understand the care team will confirm the start date and that a change in care needs may change the quote.</span></label>
+                <Button className="mt-3 h-11 rounded-full px-6" disabled={!agree || busy} onClick={accept}>{busy ? "Saving…" : "I agree to this care plan and quote"}</Button>
+                <p className="mt-2 text-xs text-muted-foreground">Questions or changes? Message the care team or call {SITE_CONFIG.contactPhone || "us"} before agreeing.</p>
+                {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 

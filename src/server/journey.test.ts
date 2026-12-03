@@ -23,6 +23,7 @@ vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
 } }));
 
 import { submitEnquiry, setEnquiryStatus } from "@/lib/api/enquiries";
+import { saveCarePlan, sendCarePlan, acceptCarePlan } from "@/lib/api/care-plans";
 import { addCaregiver, addPatient, savePatientIntake, setPatientTier, assignCaregiver, advancePatient, logNurseVisit, addShiftLog, addIncident, addComplaint, addFamilyContact, setCaregiverStatus } from "@/lib/api/console";
 
 const ENV = { APP_BASE_URL: "https://ramacares.test", TWILIO_ACCOUNT_SID: "ACt", TWILIO_AUTH_TOKEN: "t", TWILIO_WHATSAPP_FROM: "whatsapp:+919182683228",
@@ -76,6 +77,14 @@ describe("care journey end to end", () => {
     await call(assignCaregiver, { id: patientId, caregiverId: cg1, role: "caregiver" });
     await expect(call(assignCaregiver, { id: patientId, caregiverId: cg1, role: "backup" })).rejects.toThrow(/different/);
     await call(assignCaregiver, { id: patientId, caregiverId: cg2, role: "backup" });
+  });
+  it("step 3: care plan & quote written, sent and accepted before matching", async () => {
+    await expect(call(advancePatient, { id: patientId })).rejects.toThrow(/care plan/);
+    const { id: planId } = (await call(saveCarePlan, { patientId, plan: { goals: "Walk with a frame in 4 weeks", routine: "", shiftPattern: "12-hour day shift", services: ["personal_care", "nurse_visits"], redFlags: "Oxygen below 92%", startOn: "2026-12-10", package: "30_day", lineItems: [{ label: "Caregiver — 12-hour shift", qty: 30, unit: "shifts", unitPricePaise: 150000 }], discountPaise: 0, gstPercent: 0, validUntil: null, notes: "" } })) as { id: string };
+    await call(sendCarePlan, { id: planId });
+    await call(acceptCarePlan, { id: planId, acceptedBy: "Test Kiran", method: "whatsapp" });
+    const [plan] = await sql("select status, total_paise from care_plans");
+    expect([plan!["status"], Number(plan!["total_paise"])]).toEqual(["accepted", 4500000]); // 30 × ₹1,500
   });
   it("care starts, nurse visits, and the daily log reaches the family on WhatsApp", async () => {
     await call(advancePatient, { id: patientId }); // 3 → 4

@@ -11,7 +11,7 @@ import type { Message } from "@/lib/notify-messages";
 import { reportError } from "@/lib/sentry";
 import { query } from "./db";
 
-export type Kind = "enquiry_new" | "concern_new" | "incident_family" | "daily_report" | "whatsapp_in";
+export type Kind = "enquiry_new" | "concern_new" | "incident_family" | "daily_report" | "whatsapp_in" | "plan_accepted";
 type Env = Record<string, string | undefined>;
 type Fetch = typeof fetch;
 const TIMEOUT_MS = 8000;

@@ -5,15 +5,20 @@ export const SITE_CONFIG = {
   // Empty = WhatsApp buttons are hidden.
   whatsappNumber: "",
 
+  // ---- Public contact (website footer, service pages, privacy policy). ----
+  contactName: "Pavan Kumar Chilagani",
+  contactPhone: "+91 91826 83228",
+  contactEmail: "admin@ramacares.in",
+
   // ---- Shown on the privacy policy (/privacy). [TO SET] by the owner. ----
   // Registered business name, e.g. "Rama Cares Private Limited". Empty = "Rama Cares".
   legalName: "",
   // Business address for privacy requests and complaints.
   address: "",
   // Grievance officer under India's DPDP Act: who handles privacy requests and complaints.
-  grievanceOfficerName: "",
-  privacyEmail: "",
-  privacyPhone: "",
+  grievanceOfficerName: "Pavan Kumar Chilagani",
+  privacyEmail: "admin@ramacares.in",
+  privacyPhone: "+91 91826 83228",
   // Date the policy text was last changed (shown at the top of the page).
   privacyUpdated: "28 November 2026",
 };

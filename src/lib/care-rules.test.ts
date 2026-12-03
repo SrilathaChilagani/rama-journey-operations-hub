@@ -20,11 +20,13 @@ describe("Rama Cares SOP rules", () => {
     expect(d.resolveBy.toISOString()).toBe("2026-01-03T00:00:00.000Z");
   });
   it("journey can't skip the assessment tier or start care without a caregiver", () => {
-    expect(advanceBlockReason({ journeyStep: 1, tier: null, caregiverId: null })).toBeNull();
-    expect(advanceBlockReason({ journeyStep: 2, tier: null, caregiverId: null })).toMatch(/tier/);
-    expect(advanceBlockReason({ journeyStep: 2, tier: "T2", caregiverId: null })).toBeNull();
-    expect(advanceBlockReason({ journeyStep: 4, tier: "T2", caregiverId: null })).toMatch(/caregiver/);
-    expect(advanceBlockReason({ journeyStep: 8, tier: "T2", caregiverId: "c" })).toMatch(/closed/);
+    expect(advanceBlockReason({ journeyStep: 1, tier: null, caregiverId: null, carePlanAccepted: false })).toBeNull();
+    expect(advanceBlockReason({ journeyStep: 2, tier: null, caregiverId: null, carePlanAccepted: false })).toMatch(/tier/);
+    expect(advanceBlockReason({ journeyStep: 2, tier: "T2", caregiverId: null, carePlanAccepted: false })).toBeNull();
+    expect(advanceBlockReason({ journeyStep: 3, tier: "T2", caregiverId: null, carePlanAccepted: false })).toMatch(/care plan/);
+    expect(advanceBlockReason({ journeyStep: 3, tier: "T2", caregiverId: null, carePlanAccepted: true })).toBeNull();
+    expect(advanceBlockReason({ journeyStep: 4, tier: "T2", caregiverId: null, carePlanAccepted: false })).toMatch(/caregiver/);
+    expect(advanceBlockReason({ journeyStep: 8, tier: "T2", caregiverId: "c", carePlanAccepted: false })).toMatch(/closed/);
   });
   it("assignment checks gate, cadre and a distinct backup", () => {
     const rn = { id: "c1", cadre: "Registered Nurse" as const };

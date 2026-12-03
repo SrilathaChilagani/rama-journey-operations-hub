@@ -226,20 +226,20 @@ function Nav() {
 export function AppShell({ title, subtitle, children, loadConsoleData = true }: { title: string; subtitle?: string; children: ReactNode; loadConsoleData?: boolean }) {
   return (
     <StaffGate>
-    <div className="min-h-screen bg-background md:grid md:grid-cols-[240px_1fr]">
-      <aside className="border-b border-border bg-sidebar p-5 md:min-h-screen md:border-b-0 md:border-r">
+    <div className="min-h-screen bg-background md:grid md:grid-cols-[240px_1fr] print:block">
+      <aside className="border-b border-border bg-sidebar p-5 md:min-h-screen md:border-b-0 md:border-r print:hidden">
         <Link to="/console" className="block"><RamaLogo showTagline={false} /></Link>
         <p className="mt-1 text-xs text-muted-foreground">Clinically supervised home care</p>
         <Nav />
         <Link to="/" className="mt-8 block text-xs text-muted-foreground underline">← Patient website</Link>
         <SignedInAs />
       </aside>
-      <main className="min-w-0 p-5 md:p-10">
+      <main className="min-w-0 p-5 md:p-10 print:p-0">
         <button type="button" onClick={() => (window.history.length > 1 ? window.history.back() : (window.location.href = "/console"))}
-          className="mb-4 text-sm text-muted-foreground hover:text-primary">← Back</button>
-        <h1 className="font-display text-3xl text-foreground md:text-4xl">{title}</h1>
-        {subtitle && <p className="mt-2 max-w-2xl text-muted-foreground">{subtitle}</p>}
-        <div className="mt-8">{loadConsoleData ? <ConsoleData>{children}</ConsoleData> : children}</div>
+          className="mb-4 text-sm text-muted-foreground hover:text-primary print:hidden">← Back</button>
+        <div className="print:hidden"><h1 className="font-display text-3xl text-foreground md:text-4xl">{title}</h1>
+        {subtitle && <p className="mt-2 max-w-2xl text-muted-foreground">{subtitle}</p>}</div>
+        <div className="mt-8 print:mt-0">{loadConsoleData ? <ConsoleData>{children}</ConsoleData> : <><ErrorBanner />{children}</>}</div>
       </main>
     </div>
     </StaffGate>
@@ -248,6 +248,17 @@ export function AppShell({ title, subtitle, children, loadConsoleData = true }: 
 
 // Loads shared console data once signed in; page content mounts only when it's ready, so pages
 // can use useStore()! safely. Shows a server refusal (e.g. an SOP rule) above the page.
+/** A refused change (e.g. an SOP rule) from run(), on pages that don't load console data. */
+function ErrorBanner() {
+  const { error } = useConsoleStatus();
+  if (!error) return null;
+  return (
+    <div role="alert" className="mb-6 flex items-start justify-between gap-4 rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive print:hidden">
+      <p>{error}</p><button onClick={dismissError} className="shrink-0 underline">Dismiss</button>
+    </div>
+  );
+}
+
 function ConsoleData({ children }: { children: ReactNode }) {
   const { data, error, busy } = useConsoleStatus();
   useEffect(() => {

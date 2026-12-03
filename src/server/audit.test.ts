@@ -131,6 +131,7 @@ describe("audit permissions and integrity", () => {
     await setPatientTier({ data: { id: patientId, tier: "T1" } });
     await advancePatient({ data: { id: patientId } });
     await assignCaregiver({ data: { id: patientId, caregiverId, role: "caregiver" } });
+    await sql(`insert into care_plans (patient_id, version, status, goals, shift_pattern, services, start_on, line_items, accepted_at, accepted_by, accepted_method) values ($1, 1, 'accepted', 'Test goals', '12-hour day shift', '[\"medicines\"]'::jsonb, '2026-12-10', '[]'::jsonb, now(), 'Test Family', 'phone')`, [patientId]); // family accepted the care plan (step 3)
     await advancePatient({ data: { id: patientId } });
     await advancePatient({ data: { id: patientId } });
     await logNurseVisit({ data: { id: patientId } });

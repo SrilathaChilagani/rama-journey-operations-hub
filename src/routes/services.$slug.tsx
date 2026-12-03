@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { ContactLine } from "@/components/rc/ContactLine";
 import { RamaLogo } from "@/components/rc/RamaLogo";
 import { TIERS } from "@/lib/care-rules";
 import { SERVICES, serviceBySlug, type Service } from "@/lib/services";
@@ -206,6 +207,7 @@ function ServicePage() {
             <Link to="/family" className="inline-block py-2 hover:text-primary">Family portal</Link>
             <Link to="/privacy" className="inline-block py-2 hover:text-primary">Privacy</Link>
           </nav>
+          <ContactLine className="w-full text-xs" />
           <p className="w-full text-xs">Rama Cares is not an emergency service. In a medical emergency, call 108.</p>
         </div>
       </footer>

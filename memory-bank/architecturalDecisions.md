@@ -329,3 +329,20 @@
   added to `SERVICE_LINES` and the patients constraint.
 - **Consequences:** Never rename/reuse a standard-task id (stored). Enquiries page no longer needs
   console data (`loadConsoleData={false}`).
+
+## ADR-023: Care plan & written quote (journey step 3)
+- **Date:** 2026-12-03 (Claude Code)
+- **Status:** Accepted
+- **Context:** Step 3 "Care plan & quote" had no record; nothing showed what the family agreed to.
+- **Decision:** Migration 011 `care_plans`: versioned rows (draft → sent → accepted | declined;
+  older accepted → superseded; one open draft/sent per patient). Fields: goals, routine, shift
+  pattern, services (ids in `src/lib/care-plan.ts`), red flags, start date, package, line items
+  (label/qty/unit/unit price in **paise**), discount, GST 0/5/12/18 (CA to confirm), validity, notes
+  for family; acceptance who/when/how. Server recalculates totals (`quoteTotals`). New SOP rule in
+  `care-rules.ts`: step 3 → 4 requires an accepted plan (`carePlanAccepted`). Staff UI on the
+  patient card; printable quote `/plan/$id` (print CSS hides the console chrome); family portal
+  card with "I agree" (`familyAcceptPlan`, audited with null actor, staff emailed — notification
+  kind `plan_accepted`). No prices built in (owner's price list still [TO SET]).
+- **Consequences:** Stored service/shift ids are filtered on read, so removing one never breaks the
+  console — but don't reuse ids. No WhatsApp message to family when a plan is sent (would need a new
+  approved template); staff share the printable PDF.

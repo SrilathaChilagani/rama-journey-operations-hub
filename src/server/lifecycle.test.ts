@@ -82,6 +82,7 @@ describe("patients, reassignment and caregivers leaving", () => {
     await call(advancePatient, { id: pid });
     await call(assignCaregiver, { id: pid, caregiverId: asha, role: "caregiver" });
     await call(assignCaregiver, { id: pid, caregiverId: ravi, role: "backup" });
+    await sql(`insert into care_plans (patient_id, version, status, goals, shift_pattern, services, start_on, line_items, accepted_at, accepted_by, accepted_method) values ($1, 1, 'accepted', 'Test goals', '12-hour day shift', '[\"medicines\"]'::jsonb, '2026-12-10', '[]'::jsonb, now(), 'Test Family', 'phone')`, [pid]); // family accepted the care plan (step 3)
     await call(advancePatient, { id: pid });
     await call(advancePatient, { id: pid }); // care started
     expect((await one("select status from caregivers where id = $1", [asha]))["status"]).toBe("Deployed");

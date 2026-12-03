@@ -18,6 +18,7 @@ const KIND: Record<string, string> = {
   incident_family: "Incident → family",
   daily_report: "Daily report → family",
   whatsapp_in: "Family WhatsApp → staff",
+  plan_accepted: "Care plan accepted → staff",
 };
 const TONE = { sent: "green", failed: "red", skipped: "muted", pending: "amber" } as const;
 

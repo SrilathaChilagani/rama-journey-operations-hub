@@ -1,4 +1,5 @@
 import type { Intake } from "@/lib/intake";
+import type { CarePlan } from "@/lib/care-plan";
 // Console data, shared through the Rama Cares database (was per-browser localStorage).
 // AppShell calls loadConsole() once a staff member is signed in; pages read with useStore()
 // (null while loading) and change data with run(serverFn) — the server checks every SOP rule,
@@ -13,6 +14,8 @@ export type Patient = {
   journeyStep: number; tier: Tier | null; caregiverId: string | null; backupId: string | null;
   careStart: string | null; lastNurseVisit: string | null;
   intake: Intake | null; intakeCompletedAt: string | null;
+  /** An accepted care plan & quote exists (needed to leave step 3). */
+  carePlanAccepted: boolean;
 };
 export type Caregiver = { id: string; name: string; cadre: Cadre; languages: string; status: CaregiverStatus; leftAt: string | null };
 /** One stint of a caregiver with a patient; endedAt null = current. */
@@ -27,7 +30,7 @@ export type Complaint = {
   acknowledgedAt: string | null; resolvedAt: string | null; raisedBy: string | null;
 };
 export type FamilyContact = { id: string; patientId: string; name: string; relationship: string; phone: string; consentAt: string | null };
-export type ConsoleState = { patients: Patient[]; caregivers: Caregiver[]; assignments: Assignment[]; shifts: ShiftLog[]; incidents: Incident[]; complaints: Complaint[]; familyContacts: FamilyContact[] };
+export type ConsoleState = { patients: Patient[]; caregivers: Caregiver[]; assignments: Assignment[]; carePlans: CarePlan[]; shifts: ShiftLog[]; incidents: Incident[]; complaints: Complaint[]; familyContacts: FamilyContact[] };
 /** @deprecated name kept for older imports */
 export type State = ConsoleState;
 

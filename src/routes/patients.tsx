@@ -4,6 +4,8 @@ import { AppShell, Badge, Card, btnCls, head, inputCls } from "@/components/rc/A
 import { JOURNEY, REASSIGN_REASONS, TIERS, advanceBlockReason, availableCaregivers, canAssignCaregiver, careClosed, needsCaregiver, type ReassignReason, type Tier } from "@/lib/care-rules";
 import { addFamilyContact, addPatient, savePatientIntake, advancePatient, assignCaregiver, logNurseVisit, removeFamilyContact, setPatientTier, updatePatient } from "@/lib/api/console";
 import { SERVICE_LINES } from "@/lib/enquiry";
+import { acceptCarePlan, declineCarePlan, reviseCarePlan, saveCarePlan, sendCarePlan } from "@/lib/api/care-plans";
+import { ACCEPT_METHODS, GST_RATES, LINE_PRESETS, PACKAGES, PLAN_SERVICES, SHIFT_PATTERNS, planMissing, quoteTotals, rupees, serviceLabel, toPaise, type AcceptMethod, type CarePlan, type LineItem, type PackageKey, type PlanFields } from "@/lib/care-plan";
 import { blankIntake, familyAccessBlockReason, intakeMissing, type Intake } from "@/lib/intake";
 import { type Patient, fmt, run, useStore } from "@/lib/store";
 
@@ -96,6 +98,7 @@ function PatientCard({ p }: { p: Patient }) {
       {blocked && !closed && assignable && <p className="mt-3 text-xs text-muted-foreground">{blocked}</p>}
       {closed && <p className="mt-3 text-xs text-muted-foreground">Care has closed. The care team was released and family WhatsApp updates have stopped; history is kept below.</p>}
       {p.tier && <p className="mt-2 text-xs text-muted-foreground">Supervision: {TIERS[p.tier].supervision}. Staff grade: {TIERS[p.tier].staff}.{p.careStart && ` Care started ${fmt(p.careStart)}.`}{p.lastNurseVisit && ` Last nurse visit ${fmt(p.lastNurseVisit)}.`}</p>}
+      <CarePlanSection p={p} />
       <CareTeam p={p} />
       <IntakeSection p={p} />
       <FamilyAccess p={p} />
@@ -330,6 +333,189 @@ function IntakeSection({ p }: { p: Patient }) {
           <p className="text-xs text-muted-foreground md:col-span-3">* Required before a family member can be given portal access. You can save a partial intake and finish it later.</p>
         </div>
       )}
+    </div>
+  );
+}
+
+const PLAN_TONE = { draft: "muted", sent: "amber", accepted: "green", declined: "red", superseded: "muted" } as const;
+const PLAN_STATUS = { draft: "Draft", sent: "With the family", accepted: "Accepted", declined: "Declined", superseded: "Superseded" } as const;
+const BLANK_PLAN: PlanFields = { goals: "", routine: "", shiftPattern: "", services: ["nurse_visits", "daily_report"], redFlags: "", startOn: null, package: "monthly", lineItems: [], discountPaise: 0, gstPercent: 0, validUntil: null, notes: "" };
+
+// Journey step 3: the written care plan and quote the family accepts before matching starts.
+function CarePlanSection({ p }: { p: Patient }) {
+  const s = useStore()!;
+  const plans = s.carePlans.filter((c) => c.patientId === p.id);
+  const current = plans.find((c) => c.status === "draft" || c.status === "sent") ?? plans[0] ?? null;
+  const [editing, setEditing] = useState(false);
+  const [accepting, setAccepting] = useState(false);
+  const [declining, setDeclining] = useState(false);
+  const [showOld, setShowOld] = useState(false);
+  const closed = careClosed(p.journeyStep);
+  if (p.journeyStep < 2 && plans.length === 0) return null;
+  const open = current && (current.status === "draft" || current.status === "sent");
+  const missing = current ? planMissing(current) : [];
+  return (
+    <div className="mt-4 border-t border-border pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-sm font-medium">Care plan & quote {current && <><Badge tone={PLAN_TONE[current.status]}>{PLAN_STATUS[current.status]}</Badge> <span className="text-xs font-normal text-muted-foreground">v{current.version} · {rupees(current.totalPaise)}</span></>}</h4>
+        {!closed && !editing && (
+          <div className="flex flex-wrap gap-3 text-xs">
+            {!current && p.journeyStep >= 2 && <button className="text-primary underline" onClick={() => setEditing(true)}>Create care plan & quote</button>}
+            {open && <button className="text-primary underline" onClick={() => setEditing(true)}>Edit</button>}
+            {current && <a className="text-primary underline" href={`/plan/${current.id}`} target="_blank" rel="noopener">Print / PDF</a>}
+            {current && !open && <button className="text-primary underline" onClick={() => run(() => reviseCarePlan({ data: { patientId: p.id } }))}>Revise (new version)</button>}
+          </div>
+        )}
+      </div>
+      {!current && p.journeyStep === 3 && <p className="mt-1 text-xs text-muted-foreground">Needed before matching: write the plan and quote, then record the family's acceptance.</p>}
+      {current && !editing && (
+        <div className="mt-2 text-sm">
+          {current.goals && <p><span className="text-xs text-muted-foreground">Goals: </span>{current.goals}</p>}
+          <p className="text-xs text-muted-foreground">{[current.shiftPattern, PACKAGES[current.package], current.startOn && `starts ${fmt(current.startOn)}`, current.services.length > 0 && current.services.map(serviceLabel).join(", ")].filter(Boolean).join(" · ")}</p>
+          {current.status === "accepted" && <p className="mt-1 text-xs">Accepted by {current.acceptedBy} {current.acceptedMethod && `(${ACCEPT_METHODS[current.acceptedMethod].toLowerCase()})`} on {fmt(current.acceptedAt!)}</p>}
+          {current.status === "declined" && <p className="mt-1 text-xs">Declined{current.declinedReason && `: ${current.declinedReason}`}</p>}
+          {open && missing.length > 0 && <p className="mt-1 text-xs text-muted-foreground">Still needed before sending: {missing.join(", ")}.</p>}
+          {open && !closed && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {current.status === "draft" && <button className={btnCls} disabled={missing.length > 0} onClick={() => run(() => sendCarePlan({ data: { id: current.id } }))}>Send to family</button>}
+              <button className="rounded-md border border-input px-3 py-2 text-sm" disabled={missing.length > 0} onClick={() => setAccepting(true)}>Record acceptance</button>
+              <button className="rounded-md border border-input px-3 py-2 text-sm text-muted-foreground" onClick={() => setDeclining(true)}>Declined</button>
+            </div>
+          )}
+          {current.status === "sent" && <p className="mt-2 text-xs text-muted-foreground">The family can read and accept it in the family portal, or you can record their acceptance here. Share the printable version on WhatsApp or email if they prefer.</p>}
+          {accepting && <AcceptForm plan={current} guardian={p.guardian} onDone={() => setAccepting(false)} />}
+          {declining && <DeclineForm plan={current} onDone={() => setDeclining(false)} />}
+        </div>
+      )}
+      {editing && <PlanEditor p={p} plan={open ? current : null} onDone={() => setEditing(false)} />}
+      {plans.length > 1 && (
+        <div className="mt-2">
+          <button className="text-xs text-muted-foreground underline" onClick={() => setShowOld(!showOld)} aria-expanded={showOld}>{showOld ? "Hide" : "Show"} all versions ({plans.length})</button>
+          {showOld && <ul className="mt-1 space-y-1 text-xs text-muted-foreground">{plans.map((c) => <li key={c.id}>v{c.version} · {PLAN_STATUS[c.status]} · {rupees(c.totalPaise)} · {fmt(c.updatedAt)} · <a className="underline" href={`/plan/${c.id}`} target="_blank" rel="noopener">view</a></li>)}</ul>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AcceptForm({ plan, guardian, onDone }: { plan: CarePlan; guardian: string; onDone: () => void }) {
+  const [by, setBy] = useState(guardian);
+  const [method, setMethod] = useState<AcceptMethod>("phone");
+  const save = async () => { if (await run(() => acceptCarePlan({ data: { id: plan.id, acceptedBy: by, method: method as Exclude<AcceptMethod, "family_portal"> } }))) onDone(); };
+  return (
+    <div className="mt-3 flex flex-wrap items-end gap-2 rounded-md border border-border p-3">
+      <label className="text-xs text-muted-foreground">Accepted by *<input className={inputCls} value={by} onChange={(e) => setBy(e.target.value)} /></label>
+      <label className="text-xs text-muted-foreground">How
+        <select className={inputCls} value={method} onChange={(e) => setMethod(e.target.value as AcceptMethod)}>
+          {(Object.keys(ACCEPT_METHODS) as AcceptMethod[]).filter((m) => m !== "family_portal").map((m) => <option key={m} value={m}>{ACCEPT_METHODS[m]}</option>)}
+        </select>
+      </label>
+      <button className={btnCls} disabled={!by.trim()} onClick={save}>Record acceptance</button>
+      <button className="text-xs text-muted-foreground underline" onClick={onDone}>Cancel</button>
+      <p className="w-full text-xs text-muted-foreground">Accepting v{plan.version} ({rupees(plan.totalPaise)}) unlocks matching (step 4). Any earlier accepted version is kept as superseded.</p>
+    </div>
+  );
+}
+
+function DeclineForm({ plan, onDone }: { plan: CarePlan; onDone: () => void }) {
+  const [reason, setReason] = useState("");
+  const save = async () => { if (await run(() => declineCarePlan({ data: { id: plan.id, reason } }))) onDone(); };
+  return (
+    <div className="mt-3 flex flex-wrap items-end gap-2 rounded-md border border-border p-3">
+      <label className="min-w-0 flex-1 text-xs text-muted-foreground">Why? (optional)<input className={inputCls} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. price; wants fewer hours" /></label>
+      <button className={btnCls} onClick={save}>Mark declined</button>
+      <button className="text-xs text-muted-foreground underline" onClick={onDone}>Cancel</button>
+      <p className="w-full text-xs text-muted-foreground">You can revise and send a new version afterwards.</p>
+    </div>
+  );
+}
+
+type LineDraft = { label: string; qty: string; unit: string; price: string };
+const toDraft = (l: LineItem): LineDraft => ({ label: l.label, qty: String(l.qty), unit: l.unit, price: l.unitPricePaise ? String(l.unitPricePaise / 100) : "" });
+
+function PlanEditor({ p, plan, onDone }: { p: Patient; plan: CarePlan | null; onDone: () => void }) {
+  const base: PlanFields = plan ?? { ...BLANK_PLAN, goals: p.intake?.conditions ? `Support recovery and daily living with: ${p.intake.conditions}` : "" };
+  const [f, setF] = useState<PlanFields>(base);
+  const [lines, setLines] = useState<LineDraft[]>(base.lineItems.length ? base.lineItems.map(toDraft) : [{ label: "", qty: "1", unit: "", price: "" }]);
+  const [discount, setDiscount] = useState(base.discountPaise ? String(base.discountPaise / 100) : "");
+  const set = <K extends keyof PlanFields>(k: K, v: PlanFields[K]) => setF({ ...f, [k]: v });
+  const parsed = lines.filter((l) => l.label.trim() || l.price).map((l) => ({ label: l.label.trim(), qty: Math.max(1, parseInt(l.qty, 10) || 1), unit: l.unit.trim(), unitPricePaise: toPaise(l.price) }));
+  const badPrice = parsed.some((l) => l.unitPricePaise === null || !l.label) || toPaise(discount) === null;
+  const items = parsed.filter((l): l is LineItem => l.unitPricePaise !== null);
+  const totals = quoteTotals(items, toPaise(discount) ?? 0, f.gstPercent);
+  const setLine = (i: number, patch: Partial<LineDraft>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  const save = async () => {
+    const ok = await run(() => saveCarePlan({ data: { patientId: p.id, plan: { ...f, lineItems: items, discountPaise: toPaise(discount) ?? 0 } } }));
+    if (ok) onDone();
+  };
+  const area = (k: "goals" | "routine" | "redFlags" | "notes", label: string, placeholder: string) => (
+    <label className="text-xs text-muted-foreground md:col-span-2">{label}<textarea rows={2} className={`${inputCls} resize-y`} value={f[k]} placeholder={placeholder} onChange={(e) => set(k, e.target.value)} /></label>
+  );
+  return (
+    <div className="mt-3 space-y-4 rounded-md border border-primary/40 p-3">
+      <div className="grid gap-3 md:grid-cols-2">
+        {area("goals", "Care goals *", "e.g. Safe recovery after hip replacement; walking with a frame in 4 weeks")}
+        {area("routine", "Daily routine", "e.g. 7 am vitals and medicines, 9 am bath, 11 am walk, 2 pm physio…")}
+        <label className="text-xs text-muted-foreground">Shift pattern *
+          <select className={inputCls} value={f.shiftPattern} onChange={(e) => set("shiftPattern", e.target.value as PlanFields["shiftPattern"])}>
+            <option value="">Choose…</option>{SHIFT_PATTERNS.map((x) => <option key={x}>{x}</option>)}
+          </select>
+        </label>
+        <label className="text-xs text-muted-foreground">Proposed start date *<input type="date" className={inputCls} value={f.startOn ?? ""} onChange={(e) => set("startOn", e.target.value || null)} /></label>
+        {area("redFlags", "Red flags — when to call the nurse / 108", "e.g. Oxygen below 92%, chest pain, fall, high fever")}
+      </div>
+      <fieldset>
+        <legend className="text-xs font-medium">What's included *</legend>
+        <div className="mt-2 grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+          {PLAN_SERVICES.map((sv) => (
+            <label key={sv.id} className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted">
+              <input type="checkbox" className="accent-primary" checked={f.services.includes(sv.id)} onChange={() => set("services", f.services.includes(sv.id) ? f.services.filter((x) => x !== sv.id) : [...f.services, sv.id])} />{sv.label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div>
+        <div className="flex flex-wrap items-end gap-3">
+          <p className="text-xs font-medium">Quote *</p>
+          <label className="text-xs text-muted-foreground">Package
+            <select className={inputCls} value={f.package} onChange={(e) => set("package", e.target.value as PackageKey)}>{(Object.keys(PACKAGES) as PackageKey[]).map((k) => <option key={k} value={k}>{PACKAGES[k]}</option>)}</select>
+          </label>
+        </div>
+        <datalist id={`presets-${p.id}`}>{LINE_PRESETS.map((x) => <option key={x} value={x} />)}</datalist>
+        <div className="mt-2 space-y-2">
+          {lines.map((l, i) => (
+            <div key={i} className="grid grid-cols-[minmax(0,1fr)_64px_90px_110px_auto] items-end gap-2">
+              <label className="text-xs text-muted-foreground">Item<input list={`presets-${p.id}`} className={inputCls} value={l.label} placeholder="Pick or type" onChange={(e) => setLine(i, { label: e.target.value })} /></label>
+              <label className="text-xs text-muted-foreground">Qty<input inputMode="numeric" className={inputCls} value={l.qty} onChange={(e) => setLine(i, { qty: e.target.value.replace(/\D/g, "") })} /></label>
+              <label className="text-xs text-muted-foreground">Unit<input className={inputCls} value={l.unit} placeholder="shifts" onChange={(e) => setLine(i, { unit: e.target.value })} /></label>
+              <label className="text-xs text-muted-foreground">Price each (₹)<input inputMode="decimal" className={inputCls} value={l.price} placeholder="0" onChange={(e) => setLine(i, { price: e.target.value })} /></label>
+              <button className="pb-2 text-xs text-muted-foreground underline" aria-label={`Remove line ${i + 1}`} onClick={() => setLines(lines.filter((_, j) => j !== i))}>Remove</button>
+            </div>
+          ))}
+          <button className="text-xs text-primary underline" onClick={() => setLines([...lines, { label: "", qty: "1", unit: "", price: "" }])}>+ Add line</button>
+        </div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <label className="text-xs text-muted-foreground">Discount (₹)<input inputMode="decimal" className={inputCls} value={discount} placeholder="0" onChange={(e) => setDiscount(e.target.value)} /></label>
+          <label className="text-xs text-muted-foreground">GST
+            <select className={inputCls} value={f.gstPercent} onChange={(e) => set("gstPercent", Number(e.target.value) as PlanFields["gstPercent"])}>{GST_RATES.map((r) => <option key={r} value={r}>{r}%</option>)}</select>
+          </label>
+          <label className="text-xs text-muted-foreground">Quote valid until<input type="date" className={inputCls} value={f.validUntil ?? ""} onChange={(e) => set("validUntil", e.target.value || null)} /></label>
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">Which GST rate applies is for your CA to confirm. Prices aren't built in — type each amount.</p>
+        <dl className="mt-3 grid max-w-xs grid-cols-2 gap-x-4 gap-y-1 text-sm">
+          <dt className="text-muted-foreground">Subtotal</dt><dd className="text-right">{rupees(totals.subtotal)}</dd>
+          {totals.discount > 0 && <><dt className="text-muted-foreground">Discount</dt><dd className="text-right">− {rupees(totals.discount)}</dd></>}
+          {f.gstPercent > 0 && <><dt className="text-muted-foreground">GST {f.gstPercent}%</dt><dd className="text-right">{rupees(totals.gst)}</dd></>}
+          <dt className="font-medium">Total</dt><dd className="text-right font-medium">{rupees(totals.total)}</dd>
+        </dl>
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">{area("notes", "Notes for the family", "e.g. Price is for 30 days; extra days charged per shift. Equipment delivered the day before.")}</div>
+      {badPrice && <p className="text-xs text-destructive">Check the quote: every line needs a description and a valid price (numbers only, e.g. 1500 or 1500.50).</p>}
+      <div className="flex gap-2">
+        <button className={btnCls} disabled={badPrice} onClick={save}>Save draft</button>
+        <button className="text-xs text-muted-foreground underline" onClick={onDone}>Cancel</button>
+      </div>
+      {plan?.status === "sent" && <p className="text-xs text-muted-foreground">Saving changes takes it back to draft — send it to the family again afterwards.</p>}
     </div>
   );
 }

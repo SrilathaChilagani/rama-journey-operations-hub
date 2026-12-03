@@ -46,6 +46,10 @@ Unknown slug → `notFound()`.
   with a phone on file).
 
 ## Owner decisions on record
+- Public contact (2026-12-03): Pavan Kumar Chilagani, +91 91826 83228, admin@ramacares.in — also listed
+  as grievance officer on /privacy (owner to confirm the role). Note +91 91826 83228 is also the
+  WhatsApp API sender: calls ring the SIM phone; WhatsApps land in the console inbox.
+- Care plan & quote must be accepted before matching (step 3 → 4) — Claude Code rule, owner may revise.
 - Closure (journey step 8) ends care: caregiver + backup released, no new logs/nurse visits, no family
   WhatsApp updates; history kept (Claude Code, 2026-12-03 audit — owner may revise).
 - Find-care search/map/booking flow was **rolled back at the owner's request** (2026-11-23,
