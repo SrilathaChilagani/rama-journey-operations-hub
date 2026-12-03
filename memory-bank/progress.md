@@ -176,6 +176,9 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
   website, category Medical and Health. Email/address left blank until owner's contact details.
   Display name "Rama Cares" set; number still shows to people who haven't saved it until Meta
   business verification.
+- **WhatsApp inbox live (ADR-021):** migration 009 applied; Twilio sender webhook set to
+  https://ramacares.in/api/whatsapp/inbound (POST); unsigned POST → 403; signed live test stored and
+  staff email sent; test rows deleted. Chat button still waits for the new SIM (owner decision).
 - **SOP assistant → Anthropic SDK + Claude Opus 5.5 (ADR-020):** structured output replaces forced tool
   use (400 on current models), refusal fallback on, no auto-retry. 117 tests pass ×3. `ANTHROPIC_API_KEY`
   in Vercel prod + preview. Live call reached Anthropic but **account has no credit** (400 "credit
@@ -274,4 +277,5 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 | 2026-12-03 | Set up the WhatsApp business profile (logo, about, website) for +91 91826 83228 | Done — logo, about, description, website, category set via Twilio | `628a46b`, Twilio sender profile |
 | 2026-12-03 | Meta business verification for Rama Cares | Done by owner — waiting for Meta to raise limit / show name | Meta Business |
 | 2026-12-03 | Chat button: keep +91 91826 83228 for alerts; owner to get a new SIM on the WhatsApp Business app for the chat button | Decided — awaiting new number | `src/lib/site-config.ts` |
-| 2026-12-03 | WhatsApp reply handling: receive messages sent to +91 91826 83228, alert staff, console inbox, reply from console | Built + tested (132 tests) — committed locally, NOT pushed; waiting for owner to approve migration 009, then push, set Twilio webhook, live test | ADR-021, `db/migrations/009…`, `src/server/whatsapp-inbox.ts`, `src/routes/whatsapp.tsx`, `src/routes/api/whatsapp/inbound.ts` |
+| 2026-12-03 | WhatsApp reply handling: receive messages sent to +91 91826 83228, alert staff, console inbox, reply from console | Done — migration 009 applied, deployed (`586abea`), Twilio webhook → /api/whatsapp/inbound, signed live test stored + staff email sent (test rows deleted). Owner to send a real WhatsApp to confirm | ADR-021, `db/migrations/009…`, `src/server/whatsapp-inbox.ts`, `src/routes/whatsapp.tsx`, `src/routes/api/whatsapp/inbound.ts` |
+| 2026-12-03 | Full end-to-end test of ramacares.in: buttons, text/alignment, all flows enquiry→lead→patient→onboarding→daily comms→offboarding, staff changes; production readiness + compliance notes | In progress | — |

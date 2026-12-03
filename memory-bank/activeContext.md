@@ -42,9 +42,8 @@
 - Owner prefers no yes/no confirmations — proceed and finish.
 
 ## Next Action
-- **WhatsApp inbox (ADR-021) committed locally, not pushed.** Waiting for owner's "apply migration 009".
-  Then: migrate → push → set Twilio sender webhook to https://ramacares.in/api/whatsapp/inbound (POST)
-  → signed test POST + owner sends a real WhatsApp → delete test rows.
+- WhatsApp inbox LIVE. Owner to send a real WhatsApp to +91 91826 83228 and reply from /whatsapp.
+- **Now:** full end-to-end production-readiness audit of ramacares.in requested 2026-12-03.
 - **2026-12-03:** WhatsApp alerts LIVE (templates approved, delivery confirmed). SOP assistant wired (Opus 5.5, SDK)
   but Anthropic account needs credit → then live test at /sop-assistant; owner's privacy/contact details; WhatsApp chat-button number; Meta business verification.
 - **2026-12-01:** Rama Cares now on its OWN Twilio account (Full). Live SMS sign-in
