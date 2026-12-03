@@ -84,39 +84,39 @@
 
 :root {
   --radius: 0.75rem;
-  --background: oklch(0.975 0.012 80);
-  --foreground: oklch(0.25 0.03 200);
-  --card: oklch(0.995 0.005 80);
+  --background: oklch(0.972 0.002 196);
+  --foreground: oklch(0.3 0.045 196);
+  --card: oklch(0.995 0.001 196);
   --card-foreground: oklch(0.25 0.03 200);
-  --popover: oklch(0.995 0.005 80);
+  --popover: oklch(0.995 0.001 196);
   --popover-foreground: oklch(0.25 0.03 200);
-  --primary: oklch(0.45 0.08 190);
+  --primary: oklch(0.41 0.06 196);
   --primary-foreground: oklch(0.98 0.01 80);
-  --secondary: oklch(0.94 0.02 80);
+  --secondary: oklch(0.945 0.012 196);
   --secondary-foreground: oklch(0.3 0.04 200);
-  --muted: oklch(0.93 0.015 80);
-  --muted-foreground: oklch(0.5 0.03 200);
-  --accent: oklch(0.68 0.13 45);
-  --accent-foreground: oklch(0.98 0.01 80);
+  --muted: oklch(0.935 0.006 196);
+  --muted-foreground: oklch(0.48 0.02 240);
+  --accent: oklch(0.71 0.14 62);
+  --accent-foreground: oklch(0.25 0.04 60);
   --destructive: oklch(0.55 0.2 27);
   --destructive-foreground: oklch(0.98 0.01 80);
   --success: oklch(0.52 0.12 150);
   --warning: oklch(0.78 0.14 75);
   --warning-foreground: oklch(0.42 0.1 60);
-  --border: oklch(0.89 0.02 80);
-  --input: oklch(0.87 0.02 80);
-  --ring: oklch(0.45 0.08 190);
+  --border: oklch(0.9 0.008 196);
+  --input: oklch(0.87 0.01 196);
+  --ring: oklch(0.41 0.06 196);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.95 0.02 80);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
+  --sidebar: oklch(0.945 0.01 196);
+  --sidebar-foreground: oklch(0.3 0.045 196);
+  --sidebar-primary: oklch(0.41 0.06 196);
   --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.91 0.025 80);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
+  --sidebar-accent: oklch(0.91 0.02 196);
+  --sidebar-accent-foreground: oklch(0.3 0.045 196);
   --sidebar-border: oklch(0.929 0.013 255.508);
   --sidebar-ring: oklch(0.704 0.04 256.788);
 }
@@ -171,19 +171,19 @@
 /* Patient-facing homepage tokens are scoped to preserve the staff console. */
 .patient-home {
   --background: oklch(0.995 0.002 180);
-  --foreground: oklch(0.26 0.025 175);
-  --primary: oklch(0.43 0.075 175);
+  --foreground: oklch(0.3 0.045 196);
+  --primary: oklch(0.41 0.06 196);
   --primary-foreground: oklch(0.995 0.003 175);
-  --secondary: oklch(0.966 0.012 165);
+  --secondary: oklch(0.965 0.012 196);
   --card: oklch(0.99 0.005 165);
-  --muted-foreground: oklch(0.45 0.018 175);
+  --muted-foreground: oklch(0.47 0.02 240);
   --border: oklch(0.91 0.012 165);
   --input: oklch(0.87 0.012 165);
   --ring: var(--primary);
-  --home-surface: oklch(0.93 0.006 180);
-  --home-ink: oklch(0.285 0.042 170);
+  --home-surface: oklch(0.955 0.003 196);
+  --home-ink: oklch(0.36 0.055 196);
   --home-on-ink: oklch(0.985 0.004 165);
-  --home-soft: oklch(0.83 0.027 165);
+  --home-soft: oklch(0.86 0.06 65);
   font-family: var(--font-patient);
   letter-spacing: 0;
 }
@@ -207,7 +207,7 @@
 .home-eyebrow { font-size: 10px; font-weight: 600; text-transform: uppercase; color: var(--primary); }
 .patient-home section[id] { scroll-margin-top: 20px; }
 .patient-home .booking-mobile-bar { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
-.dark .home-hero-copy { color: var(--home-ink); --primary: oklch(0.43 0.075 175); --primary-foreground: oklch(0.995 0.003 175); --muted-foreground: oklch(0.45 0.018 175); }
+.dark .home-hero-copy { color: var(--home-ink); --primary: oklch(0.41 0.06 196); --primary-foreground: oklch(0.995 0.003 175); --muted-foreground: oklch(0.47 0.02 240); }
 
 @media (min-width: 1440px) { .home-hero { height: 570px; } }
 @media (min-width: 768px) and (max-width: 1100px) {
@@ -226,3 +226,4 @@
   .home-heading { font-size: 28px; }
 }
 @media (prefers-reduced-motion: reduce) { .home-service { transition: none; transform: none; } }
+.home-eyebrow.text-home-soft { color: var(--home-soft); }
