@@ -2,6 +2,7 @@
 export type Tier = "T1" | "T2" | "T3" | "T4";
 export type Cadre = "Care Companion" | "Certified Caregiver" | "Senior Caregiver" | "Registered Nurse";
 export type Severity = "Red" | "Amber" | "Green";
+export type CaregiverStatus = "Training" | "Bench" | "Deployed" | "Left";
 
 export const TIERS: Record<Tier, { name: string; staff: string; supervision: string; cycleDays: number }> = {
   T1: { name: "Companion", staff: "Care Companion", supervision: "Nurse visit monthly", cycleDays: 30 },
@@ -44,6 +45,44 @@ export function canAssignCaregiver(p: { journeyStep: number; tier: Tier | null }
   return p.journeyStep >= 3 && p.tier !== null;
 }
 
+/** Why a caregiver is being replaced — recorded on the assignment history. */
+export const REASSIGN_REASONS = {
+  caregiver_left: "Caregiver has left",
+  family_request: "Family asked for a change",
+  other: "Other reason",
+} as const;
+export type ReassignReason = keyof typeof REASSIGN_REASONS;
+
+type RosterCaregiver = { id: string; name: string; cadre: Cadre; status: CaregiverStatus };
+type RosterPatient = { id: string; journeyStep: number; caregiverId: string | null; backupId: string | null };
+
+/** Caregivers who can take this role for this patient: qualified for the tier, not left, not the
+ *  patient's other assignee. `load` = active patients they already cover; least busy first. */
+export function availableCaregivers<C extends RosterCaregiver>(
+  caregivers: C[], patients: RosterPatient[], p: RosterPatient & { tier: Tier | null }, role: "caregiver" | "backup",
+): (C & { load: number })[] {
+  if (!p.tier) return [];
+  const other = role === "caregiver" ? p.backupId : p.caregiverId;
+  const current = role === "caregiver" ? p.caregiverId : p.backupId;
+  const load = (id: string) => patients.filter((x) => x.id !== p.id && !careClosed(x.journeyStep) && (x.caregiverId === id || x.backupId === id)).length;
+  return caregivers
+    .filter((c) => c.status !== "Left" && c.id !== other && c.id !== current && cadreQualifies(c.cadre, p.tier!))
+    .map((c) => ({ ...c, load: load(c.id) }))
+    .sort((a, b) => a.load - b.load || a.name.localeCompare(b.name));
+}
+
+/** Status a caregiver should have after assignments change: on a live placement → Deployed;
+ *  no placements left → back to Bench (Training and Left are kept as they are). */
+export function rosterStatus(current: CaregiverStatus, activePlacements: number): CaregiverStatus {
+  if (current === "Left") return "Left";
+  if (activePlacements > 0) return "Deployed";
+  return current === "Deployed" ? "Bench" : current;
+}
+
+/** Patients in active care (care started, not closed) with no main caregiver need reassigning now. */
+export const needsCaregiver = (p: { journeyStep: number; caregiverId: string | null }) =>
+  p.journeyStep >= 5 && !careClosed(p.journeyStep) && !p.caregiverId;
+
 /** A caregiver may only work tiers their cadre is qualified for. */
 export function cadreQualifies(cadre: Cadre, tier: Tier): boolean {
   return CADRE_TIERS[cadre].includes(tier);
@@ -73,10 +112,12 @@ export function advanceBlockReason(p: { journeyStep: number; tier: Tier | null; 
 /** Why this caregiver can't be placed with this patient, or null if they can. */
 export function assignmentBlockReason(
   p: { journeyStep: number; tier: Tier | null; caregiverId: string | null },
-  c: { id: string; cadre: Cadre },
+  c: { id: string; cadre: Cadre; status?: CaregiverStatus },
   role: "caregiver" | "backup",
 ): string | null {
+  if (careClosed(p.journeyStep)) return "Care has closed for this patient.";
   if (!canAssignCaregiver(p)) return "Complete the home assessment and set a tier before assigning anyone.";
+  if (c.status === "Left") return "That caregiver has left Rama Cares and can't be assigned.";
   if (!cadreQualifies(c.cadre, p.tier!)) return `A ${c.cadre} is not qualified for ${p.tier}.`;
   if (role === "backup" && c.id === p.caregiverId) return "The backup must be a different person from the main caregiver.";
   return null;

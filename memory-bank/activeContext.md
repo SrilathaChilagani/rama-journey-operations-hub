@@ -43,7 +43,9 @@
 
 ## Next Action
 - WhatsApp inbox LIVE. Owner to send a real WhatsApp to +91 91826 83228 and reply from /whatsapp.
-- Audit done 2026-12-03; owner to prioritise the 9 lifecycle/site gaps in progress.md Known Issues.
+- **Lifecycle build (ADR-022) committed locally, NOT pushed.** Waiting for owner's "apply migration 010" →
+  migrate → push → smoke-check live pages. Then remaining gaps: care plan & quote, service-page body
+  restyle, Terms page, contact details.
 - **2026-12-03:** WhatsApp alerts LIVE (templates approved, delivery confirmed). SOP assistant wired (Opus 5.5, SDK)
   but Anthropic account needs credit → then live test at /sop-assistant; owner's privacy/contact details; WhatsApp chat-button number; Meta business verification.
 - **2026-12-01:** Rama Cares now on its OWN Twilio account (Full). Live SMS sign-in

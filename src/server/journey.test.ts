@@ -55,7 +55,7 @@ describe("care journey end to end", () => {
   it("lead converts to a patient profile; the enquiry closes", async () => {
     await call(addPatient, { name: "Test Gopal", age: "80", condition: "Hip surgery", guardian: "Test Kiran", guardianPhone: "+91 90000 00002", serviceLine: "Post-hospitalisation", enquiryId });
     patientId = String((await sql("select id from patients"))[0]!["id"]);
-    expect((await sql("select status from enquiries"))[0]!["status"]).toBe("closed");
+    expect((await sql("select status from enquiries"))[0]!["status"]).toBe("converted");
   });
   it("family access waits for a complete intake", async () => {
     await expect(call(addFamilyContact, { patientId, name: "Test Kiran", relationship: "son", phone: FAMILY })).rejects.toThrow();

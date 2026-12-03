@@ -195,10 +195,11 @@ function CodeStep({ phoneHint, onSignedIn, onRestart }: {
 
 const NAV = [
   { to: "/console", label: "Overview" },
-  { to: "/enquiries", label: "Enquiries" },
+  { to: "/enquiries", label: "Enquiries & leads" },
   { to: "/patients", label: "Patients" },
   { to: "/caregivers", label: "Caregivers" },
   { to: "/shifts", label: "Daily care log" },
+  { to: "/notes", label: "Handovers & tasks" },
   { to: "/incidents", label: "Incidents & complaints" },
   { to: "/sop-assistant", label: "SOP assistant" },
   { to: "/whatsapp", label: "WhatsApp inbox" },

@@ -308,3 +308,24 @@
   API; coexistence only for numbers that start on the app); staff WhatsApp alert (needs another
   approved template — can add later).
 - **Consequences:** Twilio bills inbound + outbound messages (~$0.005 each). No media viewing yet.
+
+## ADR-022: Lifecycle — reassignment history, caregiver leaving, leads, handovers & tasks
+- **Date:** 2026-12-03 (Claude Code)
+- **Status:** Accepted
+- **Context:** Audit gaps: no caregiver offboarding or reassignment trail, no lead pipeline, patient
+  details uneditable, Equipment & supplies not bookable, no documented staff handovers/tasks.
+- **Decision:** Migration 010. `caregiver_assignments` = history of every caregiver/backup stint;
+  `patients.caregiver_id/backup_id` stay the current pointers and `syncAssignments()`
+  (`src/server/assignments.ts`) reconciles history + roster status after every change (assign,
+  reassign, tier change, closure, caregiver leaving). Roster status is automatic: Deployed while
+  main caregiver for an active patient, otherwise back to Bench; Training/Left untouched; backups
+  stay on the bench. Replacing someone needs a reason (`REASSIGN_REASONS`). Caregiver "Left"
+  (+`left_at`) unassigns them everywhere and blocks reassignment. Rules (`availableCaregivers`,
+  `rosterStatus`, `needsCaregiver`) live in `care-rules.ts`. Leads: statuses new / contacted /
+  follow_up / converted / lost (+`follow_up_on`, `lost_reason`, `enquiry_notes`); rules in
+  `src/lib/leads.ts`; converting = creating the patient record. `updatePatient` audits field names
+  only. `care_notes` (handover / note / task, free text + `checklist` of standard-task ids from
+  `src/lib/care-notes.ts`, tasks with due date and done by/at), page `/notes`. Equipment & supplies
+  added to `SERVICE_LINES` and the patients constraint.
+- **Consequences:** Never rename/reuse a standard-task id (stored). Enquiries page no longer needs
+  console data (`loadConsoleData={false}`).

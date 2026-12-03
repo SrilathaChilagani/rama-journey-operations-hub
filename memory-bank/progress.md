@@ -196,13 +196,7 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
   intake_completed_at columns confirmed; 0 patients so far). Still pending: `ANTHROPIC_API_KEY` empty locally and absent in Vercel (placeholder added).
 
 ## 🐞 Known Issues / Limitations
-- **Lifecycle gaps (audit 2026-12-03), awaiting owner priority:** (1) caregiver leaving — no
-  "Left/Inactive" status, no list of affected patients; (2) leads — enquiry only new/contacted/closed:
-  no notes, follow-up date, or lost reason, converted vs lost not distinguishable; (3) patient core
-  details (name/age/guardian/phone/service) can't be edited after creation; (4) care plan & quote not
-  recorded (step 3 is just a step; prices [TO SET]); (5) no internal staff notes / shift handover /
-  tasks; (6) booking form has 3 services but the site advertises 4 (Equipment & supplies not
-  bookable — needs a service_line migration); (7) service pages' body styling predates the logo
+- **Remaining audit gaps:** (4) care plan & quote not recorded (step 3 is just a step; prices [TO SET]); (7) service pages' body styling predates the logo
   refresh; (8) no Terms of service page; (9) no contact details on the site.
 - Console screens not clicked through signed-in by Claude (needs SMS code / prod test data) —
   server-level journey test covers the logic; owner UAT script recommended.
@@ -296,3 +290,4 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 | 2026-12-03 | Chat button: keep +91 91826 83228 for alerts; owner to get a new SIM on the WhatsApp Business app for the chat button | Decided — awaiting new number | `src/lib/site-config.ts` |
 | 2026-12-03 | WhatsApp reply handling: receive messages sent to +91 91826 83228, alert staff, console inbox, reply from console | Done — migration 009 applied, deployed (`586abea`), Twilio webhook → /api/whatsapp/inbound, signed live test stored + staff email sent (test rows deleted). Owner to send a real WhatsApp to confirm | ADR-021, `db/migrations/009…`, `src/server/whatsapp-inbox.ts`, `src/routes/whatsapp.tsx`, `src/routes/api/whatsapp/inbound.ts` |
 | 2026-12-03 | Full end-to-end test of ramacares.in: buttons, text/alignment, all flows enquiry→lead→patient→onboarding→daily comms→offboarding, staff changes; production readiness + compliance notes | Done — fixes deployed; gaps listed for owner priority; `docs/compliance-checklist.md` | `src/server/journey.test.ts`, `src/lib/care-rules.ts`, `src/routes/services.$slug.tsx` |
+| 2026-12-03 | Build: (1) caregiver leaving + Reassign button (caregiver left / family wants a change → pick an available, qualified caregiver), (3) edit patient details, (2) lead management (notes, follow-up, converted/lost + reason), (6) Equipment & supplies bookable, (5) staff handovers/notes/tasks with free text + standard-task checklist | Built + tested (153 tests) — committed locally, NOT pushed; waiting for owner's "apply migration 010" | ADR-022, `db/migrations/010_lifecycle.sql`, `src/server/assignments.ts`, `src/routes/{caregivers,patients,enquiries,notes}.tsx` |

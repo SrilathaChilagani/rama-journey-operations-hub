@@ -1,6 +1,6 @@
 // Real PostgreSQL in an isolated in-memory database; no production rows or providers touched.
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import type { Staff } from "./auth";
 
@@ -40,11 +40,9 @@ const sql = async (text: string, params: unknown[] = []) => {
 beforeAll(async () => {
   vi.stubEnv("STAFF_AUDIT_ENABLED", "true");
   state.db = new PGlite();
-  await state.db.exec(readFileSync("db/migrations/001_enquiries_and_staff.sql", "utf8").replace("create extension if not exists pgcrypto;", ""));
-  await state.db.exec(readFileSync("db/migrations/002_staff_sms_verification.sql", "utf8"));
-  await state.db.exec(readFileSync("db/migrations/003_console_data.sql", "utf8"));
-  await state.db.exec(readFileSync("db/migrations/004_family_portal.sql", "utf8"));
-  await state.db.exec(readFileSync("db/migrations/007_audit_log.sql", "utf8"));
+  for (const f of readdirSync("db/migrations").filter((f) => f.endsWith(".sql")).sort()) {
+    await state.db.exec(readFileSync(`db/migrations/${f}`, "utf8").replace("create extension if not exists pgcrypto;", ""));
+  }
   // Test DB only: PGlite's clock is millisecond-coarse, so back-to-back events can share a timestamp
   // and come back in random order. Real Postgres has microseconds; add a rising µs offset to match.
   await state.db.exec(`create sequence audit_test_tick;
@@ -143,12 +141,14 @@ describe("audit permissions and integrity", () => {
     await addComplaint({ data: { patientId, text: "private-clinical-value" } });
     const complaintId = String((await sql("select id from complaints where patient_id = $1", [patientId]))[0]?.["id"]);
     await setComplaintState({ data: { id: complaintId, field: "acknowledged", value: true } });
+    // Family access needs a complete intake (migration 008); the intake's content is never audited.
+    await sql(`update patients set intake = $2::jsonb, intake_completed_at = now() where id = $1`, [patientId, JSON.stringify({ address: "Test Road", pinCode: "500001", conditions: "private-clinical-value", allergies: "None", mobility: "Wheelchair", emergencyName: "Test", emergencyPhone: "+919000000001" })]);
     await addFamilyContact({ data: { patientId, name: "Test Family", relationship: "Test", phone: "+919000000000" } });
     const contactId = String((await sql("select id from family_contacts where patient_id = $1", [patientId]))[0]?.["id"]);
     await removeFamilyContact({ data: { id: contactId } });
     const events = (await readAudit({ category: "care" })).rows;
     expect(new Set(events.map((event) => event.action))).toEqual(new Set([
-      "caregiver.created", "patient.created", "patient.journey_advanced", "patient.tier_changed", "patient.assignment_changed",
+      "caregiver.created", "caregiver.status_changed", "patient.created", "patient.journey_advanced", "patient.tier_changed", "patient.assignment_changed",
       "patient.nurse_visit", "shift.created", "incident.created", "incident.status_changed", "complaint.created",
       "complaint.status_changed", "family.access_granted", "family.access_removed",
     ]));
@@ -230,7 +230,7 @@ describe("admin audit filters", () => {
     const events = (await readAudit({ category: "care" })).rows;
     expect(events.filter((event) => event.action === "enquiry.status_changed").map((event) => event.targetId)).toEqual([enquiryId, enquiryId]);
     expect(events.some((event) => event.action === "patient.created")).toBe(true);
-    expect((await sql("select status from enquiries where id = $1", [enquiryId]))[0]?.["status"]).toBe("closed");
+    expect((await sql("select status from enquiries where id = $1", [enquiryId]))[0]?.["status"]).toBe("converted");
   });
   it("filters by staff, category, action and outcome on the server", async () => {
     await login("admin@example.test", "valid-password");

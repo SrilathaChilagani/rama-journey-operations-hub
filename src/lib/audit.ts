@@ -6,6 +6,7 @@ export const AUDIT_ACTIONS = [
   "patient.journey_advanced", "patient.nurse_visit", "shift.created", "incident.created", "incident.status_changed",
   "complaint.created", "complaint.status_changed", "family.access_granted", "family.access_removed", "enquiry.status_changed",
   "whatsapp.reply_sent", "whatsapp.handled",
+  "patient.details_updated", "enquiry.note_added", "enquiry.follow_up_set", "care_note.created", "care_note.task_done",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 export const ACTION_LABELS: Record<AuditAction, string> = {
@@ -18,6 +19,8 @@ export const ACTION_LABELS: Record<AuditAction, string> = {
   "complaint.status_changed": "Complaint status changed", "family.access_granted": "Family access granted or updated",
   "family.access_removed": "Family access removed", "enquiry.status_changed": "Enquiry status changed",
   "whatsapp.reply_sent": "WhatsApp reply sent", "whatsapp.handled": "WhatsApp conversation marked handled",
+  "patient.details_updated": "Patient details edited", "enquiry.note_added": "Lead note added", "enquiry.follow_up_set": "Lead follow-up date set",
+  "care_note.created": "Handover / note / task added", "care_note.task_done": "Task marked done",
 };
 export const AUDIT_CATEGORIES = ["sign-in", "staff", "care"] as const;
 export function auditCategory(action: AuditAction): (typeof AUDIT_CATEGORIES)[number] {
@@ -27,8 +30,8 @@ export function auditCategory(action: AuditAction): (typeof AUDIT_CATEGORIES)[nu
 
 // Only field names and fixed reason codes: never passwords, SMS codes, tokens, patient notes or contact values.
 export const auditDetailsSchema = z.object({
-  fields: z.array(z.enum(["name", "role", "phone", "active", "cadre", "languages", "status", "tier", "caregiver", "backup", "journey_step", "last_nurse_visit", "acknowledged", "resolved", "relationship", "intake"])).max(16).optional(),
-  reason: z.enum(["invalid_credentials", "locked", "wrong_code", "expired_code", "sms_unavailable"]).optional(),
+  fields: z.array(z.enum(["name", "role", "phone", "active", "cadre", "languages", "status", "tier", "caregiver", "backup", "journey_step", "last_nurse_visit", "acknowledged", "resolved", "relationship", "intake", "age", "condition", "guardian", "guardian_phone", "service_line", "follow_up", "lost_reason", "handover", "note", "task"])).max(16).optional(),
+  reason: z.enum(["invalid_credentials", "locked", "wrong_code", "expired_code", "sms_unavailable", "caregiver_left", "family_request", "tier_change", "care_closed", "reassigned", "other"]).optional(),
   method: z.enum(["password", "trusted_device", "sms"]).optional(),
 }).strict();
 export type AuditDetails = z.infer<typeof auditDetailsSchema>;

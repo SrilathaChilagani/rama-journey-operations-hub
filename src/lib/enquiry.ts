@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const SERVICE_LINES = ["Post-hospitalisation", "Elderly care", "Rehabilitation"] as const;
+export const SERVICE_LINES = ["Post-hospitalisation", "Elderly care", "Rehabilitation", "Equipment & supplies"] as const;
 
 // One set of rules for the public form, checked again on the server before saving.
 export const enquirySchema = z.object({

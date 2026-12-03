@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
-import { Activity, ArrowLeft, ArrowRight, Check, CheckCircle2, HeartHandshake, Loader2, MessageCircle, Pencil, ShieldCheck, Stethoscope } from "lucide-react";
+import { Activity, ArrowLeft, ArrowRight, Check, CheckCircle2, HeartHandshake, Loader2, MessageCircle, Package, Pencil, ShieldCheck, Stethoscope } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { enquirySchema, formatEnquiry, SERVICE_LINES, whatsappLink, type Enquiry } from "@/lib/enquiry";
 import { submitEnquiry } from "@/lib/api/enquiries";
 import { SITE_CONFIG } from "@/lib/site-config";
 
 const STEPS = ["Care needs", "Your details", "Review"];
-const ICONS = [Stethoscope, HeartHandshake, Activity];
+const ICONS = [Stethoscope, HeartHandshake, Activity, Package];
 const INITIAL: Enquiry = { name: "", age: "", condition: "", guardian: "", guardianPhone: "", serviceLine: "Post-hospitalisation", website: "" };
 const FIELD = "mt-2 min-h-12 w-full rounded-md border border-input bg-background px-3 py-3 text-base outline-hidden placeholder:text-muted-foreground/70 focus:border-primary focus:ring-1 focus:ring-primary";
 

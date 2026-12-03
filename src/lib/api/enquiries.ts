@@ -1,6 +1,8 @@
 // Server functions for enquiries. Handlers run only on the server.
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { Refusal } from "@/lib/errors";
+import { LEAD_STATUSES, leadStatusBlockReason, type LeadStatus } from "@/lib/leads";
 import { requestIpHash } from "@/server/request";
 import { enquiryDecision, enquirySchema, phoneKey } from "@/lib/enquiry";
 import { requireStaff } from "@/server/auth";
@@ -37,6 +39,7 @@ export const submitEnquiry = createServerFn({ method: "POST" })
     return { ok: true, repeat: counts!.same_phone > 0 };
   });
 
+export type EnquiryNote = { id: string; body: string; by: string | null; at: string };
 export type EnquiryRow = {
   id: string;
   patient_name: string;
@@ -45,25 +48,70 @@ export type EnquiryRow = {
   guardian_name: string;
   guardian_phone: string;
   service_line: string;
-  status: "new" | "contacted" | "closed";
+  status: LeadStatus;
+  follow_up_on: string | null;
+  lost_reason: string;
   created_at: string;
+  notes: EnquiryNote[];
 };
 
 export const listEnquiries = createServerFn({ method: "GET" }).handler(async () => {
   await requireStaff();
-  const rows = await query<EnquiryRow>(
-    `select id, patient_name, patient_age, condition, guardian_name, guardian_phone,
-            service_line, status, created_at::text as created_at
-       from enquiries order by created_at desc limit 500`,
+  return query<EnquiryRow>(
+    `select e.id, e.patient_name, e.patient_age, e.condition, e.guardian_name, e.guardian_phone,
+            e.service_line, e.status, e.follow_up_on::text as follow_up_on, e.lost_reason, e.created_at::text as created_at,
+            coalesce((select json_agg(json_build_object('id', n.id, 'body', n.body, 'by', u.name, 'at', n.created_at) order by n.created_at)
+                        from enquiry_notes n left join staff_users u on u.id = n.created_by where n.enquiry_id = e.id), '[]'::json) as notes
+       from enquiries e order by e.created_at desc limit 500`,
   );
-  return rows;
 });
 
+const enquiryId = z.string().uuid();
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/** Move a lead along: contacted, follow-up (needs a date), lost (needs a reason), or back to new. */
 export const setEnquiryStatus = createServerFn({ method: "POST" })
-  .validator(z.object({ id: z.string().uuid(), status: z.enum(["new", "contacted", "closed"]) }))
+  .validator(z.object({ id: enquiryId, status: z.enum(LEAD_STATUSES), lostReason: z.string().trim().max(200).default(""), followUpOn: date.nullable().default(null) }))
   .handler(async ({ data }) => {
     const staff = await requireStaff();
-    await auditedQuery(`update enquiries set status = $2, updated_at = now() where id = $1 returning id`, [data.id, data.status],
-      { actor: staff, action: "enquiry.status_changed", targetType: "enquiry", details: { fields: ["status"] } });
+    const blocked = leadStatusBlockReason(data.status, data.lostReason, data.followUpOn);
+    if (blocked) throw new Refusal(blocked);
+    const fields: ("status" | "lost_reason" | "follow_up")[] = ["status"];
+    if (data.status === "lost") fields.push("lost_reason");
+    if (data.status === "follow_up") fields.push("follow_up");
+    await auditedQuery(
+      `update enquiries set status = $2, lost_reason = case when $2 = 'lost' then $3 else '' end,
+              follow_up_on = case when $2 = 'follow_up' then $4::date when $2 in ('lost', 'converted') then null else follow_up_on end,
+              updated_at = now()
+        where id = $1 returning id`, [data.id, data.status, data.lostReason, data.followUpOn],
+      { actor: staff, action: "enquiry.status_changed", targetType: "enquiry", details: { fields } });
+    return { ok: true as const };
+  });
+
+export const setEnquiryFollowUp = createServerFn({ method: "POST" })
+  .validator(z.object({ id: enquiryId, followUpOn: date.nullable() }))
+  .handler(async ({ data }) => {
+    const staff = await requireStaff();
+    await auditedQuery(
+      `update enquiries set follow_up_on = $2::date,
+              status = case when $2::date is not null and status in ('new', 'contacted') then 'follow_up' else status end,
+              updated_at = now()
+        where id = $1 and status not in ('converted', 'lost') returning id`, [data.id, data.followUpOn],
+      { actor: staff, action: "enquiry.follow_up_set", targetType: "enquiry", details: { fields: ["follow_up"] } });
+    return { ok: true as const };
+  });
+
+/** Call notes and anything said by the family, so the next person picks up where you left off. */
+export const addEnquiryNote = createServerFn({ method: "POST" })
+  .validator(z.object({ id: enquiryId, body: z.string().trim().min(1).max(2000) }))
+  .handler(async ({ data }) => {
+    const staff = await requireStaff();
+    const [e] = await query<{ status: LeadStatus }>(`select status from enquiries where id = $1`, [data.id]);
+    if (!e) throw new Refusal("That enquiry no longer exists. Refresh the page.");
+    await auditedQuery(
+      `insert into enquiry_notes (enquiry_id, body, created_by) values ($1, $2, $3) returning id`, [data.id, data.body, staff.id],
+      { actor: staff, action: "enquiry.note_added", targetType: "enquiry", targetId: data.id, details: { fields: ["note"] } });
+    // Talking to a new lead means they've been contacted.
+    if (e.status === "new") await query(`update enquiries set status = 'contacted', updated_at = now() where id = $1`, [data.id]);
     return { ok: true as const };
   });

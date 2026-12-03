@@ -16,6 +16,7 @@ import { Route as ConsoleRouteImport } from './routes/console'
 import { Route as EnquiriesRouteImport } from './routes/enquiries'
 import { Route as FamilyRouteImport } from './routes/family'
 import { Route as IncidentsRouteImport } from './routes/incidents'
+import { Route as NotesRouteImport } from './routes/notes'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as PatientsRouteImport } from './routes/patients'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -59,6 +60,11 @@ const FamilyRoute = FamilyRouteImport.update({
 const IncidentsRoute = IncidentsRouteImport.update({
   id: '/incidents',
   path: '/incidents',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotesRoute = NotesRouteImport.update({
+  id: '/notes',
+  path: '/notes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NotificationsRoute = NotificationsRouteImport.update({
@@ -115,6 +121,7 @@ export interface FileRoutesByFullPath {
   '/enquiries': typeof EnquiriesRoute
   '/family': typeof FamilyRoute
   '/incidents': typeof IncidentsRoute
+  '/notes': typeof NotesRoute
   '/notifications': typeof NotificationsRoute
   '/patients': typeof PatientsRoute
   '/privacy': typeof PrivacyRoute
@@ -133,6 +140,7 @@ export interface FileRoutesByTo {
   '/enquiries': typeof EnquiriesRoute
   '/family': typeof FamilyRoute
   '/incidents': typeof IncidentsRoute
+  '/notes': typeof NotesRoute
   '/notifications': typeof NotificationsRoute
   '/patients': typeof PatientsRoute
   '/privacy': typeof PrivacyRoute
@@ -152,6 +160,7 @@ export interface FileRoutesById {
   '/enquiries': typeof EnquiriesRoute
   '/family': typeof FamilyRoute
   '/incidents': typeof IncidentsRoute
+  '/notes': typeof NotesRoute
   '/notifications': typeof NotificationsRoute
   '/patients': typeof PatientsRoute
   '/privacy': typeof PrivacyRoute
@@ -172,6 +181,7 @@ export interface FileRouteTypes {
     | '/enquiries'
     | '/family'
     | '/incidents'
+    | '/notes'
     | '/notifications'
     | '/patients'
     | '/privacy'
@@ -190,6 +200,7 @@ export interface FileRouteTypes {
     | '/enquiries'
     | '/family'
     | '/incidents'
+    | '/notes'
     | '/notifications'
     | '/patients'
     | '/privacy'
@@ -208,6 +219,7 @@ export interface FileRouteTypes {
     | '/enquiries'
     | '/family'
     | '/incidents'
+    | '/notes'
     | '/notifications'
     | '/patients'
     | '/privacy'
@@ -227,6 +239,7 @@ export interface RootRouteChildren {
   EnquiriesRoute: typeof EnquiriesRoute
   FamilyRoute: typeof FamilyRoute
   IncidentsRoute: typeof IncidentsRoute
+  NotesRoute: typeof NotesRoute
   NotificationsRoute: typeof NotificationsRoute
   PatientsRoute: typeof PatientsRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -287,6 +300,13 @@ declare module '@tanstack/react-router' {
       path: '/incidents'
       fullPath: '/incidents'
       preLoaderRoute: typeof IncidentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notes': {
+      id: '/notes'
+      path: '/notes'
+      fullPath: '/notes'
+      preLoaderRoute: typeof NotesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/notifications': {
@@ -363,6 +383,7 @@ const rootRouteChildren: RootRouteChildren = {
   EnquiriesRoute: EnquiriesRoute,
   FamilyRoute: FamilyRoute,
   IncidentsRoute: IncidentsRoute,
+  NotesRoute: NotesRoute,
   NotificationsRoute: NotificationsRoute,
   PatientsRoute: PatientsRoute,
   PrivacyRoute: PrivacyRoute,

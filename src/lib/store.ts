@@ -4,16 +4,22 @@ import type { Intake } from "@/lib/intake";
 // (null while loading) and change data with run(serverFn) — the server checks every SOP rule,
 // then the console reloads so every page shows the saved state.
 import { useSyncExternalStore } from "react";
-import type { Cadre, Severity, Tier } from "./care-rules";
+import type { Cadre, CaregiverStatus, Severity, Tier } from "./care-rules";
+import type { SERVICE_LINES } from "./enquiry";
 
 export type Patient = {
   id: string; name: string; age: number; condition: string; guardian: string; guardianPhone: string;
-  serviceLine: "Post-hospitalisation" | "Elderly care" | "Rehabilitation";
+  serviceLine: (typeof SERVICE_LINES)[number];
   journeyStep: number; tier: Tier | null; caregiverId: string | null; backupId: string | null;
   careStart: string | null; lastNurseVisit: string | null;
   intake: Intake | null; intakeCompletedAt: string | null;
 };
-export type Caregiver = { id: string; name: string; cadre: Cadre; languages: string; status: "Deployed" | "Bench" | "Training" };
+export type Caregiver = { id: string; name: string; cadre: Cadre; languages: string; status: CaregiverStatus; leftAt: string | null };
+/** One stint of a caregiver with a patient; endedAt null = current. */
+export type Assignment = {
+  id: string; patientId: string; caregiverId: string; caregiverName: string; role: "caregiver" | "backup";
+  startedAt: string; endedAt: string | null; endReason: string | null; note: string;
+};
 export type ShiftLog = { id: string; patientId: string; caregiverId: string; date: string; bp: string; spo2: string; meals: string; meds: string; mood: string; notes: string };
 export type Incident = { id: string; patientId: string; severity: Severity; kind: string; description: string; at: string; resolved: boolean };
 export type Complaint = {
@@ -21,7 +27,7 @@ export type Complaint = {
   acknowledgedAt: string | null; resolvedAt: string | null; raisedBy: string | null;
 };
 export type FamilyContact = { id: string; patientId: string; name: string; relationship: string; phone: string; consentAt: string | null };
-export type ConsoleState = { patients: Patient[]; caregivers: Caregiver[]; shifts: ShiftLog[]; incidents: Incident[]; complaints: Complaint[]; familyContacts: FamilyContact[] };
+export type ConsoleState = { patients: Patient[]; caregivers: Caregiver[]; assignments: Assignment[]; shifts: ShiftLog[]; incidents: Incident[]; complaints: Complaint[]; familyContacts: FamilyContact[] };
 /** @deprecated name kept for older imports */
 export type State = ConsoleState;
 

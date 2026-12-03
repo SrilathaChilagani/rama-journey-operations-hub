@@ -3,7 +3,7 @@
 import { Refusal } from "@/lib/errors";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { advanceBlockReason, assignmentBlockReason, cadreQualifies, careClosed, CLOSURE_STEP, type Cadre, type Tier } from "@/lib/care-rules";
+import { advanceBlockReason, assignmentBlockReason, cadreQualifies, careClosed, CLOSURE_STEP, REASSIGN_REASONS, type Cadre, type CaregiverStatus, type Tier } from "@/lib/care-rules";
 import { SERVICE_LINES } from "@/lib/enquiry";
 import { normalizePhone } from "@/lib/phone";
 import { familyAccessBlockReason, intakeMissing, intakeSchema } from "@/lib/intake";
@@ -13,6 +13,7 @@ import { query } from "@/server/db";
 import { auditedQuery } from "@/server/audit";
 import { dailyReportMessage, incidentFamilyMessage } from "@/lib/notify-messages";
 import { baseUrl, notifyFamily } from "@/server/notify";
+import { refreshRosterStatus, syncAssignments } from "@/server/assignments";
 
 const id = z.string().uuid();
 const text = (max: number) => z.string().trim().max(max);
@@ -23,7 +24,8 @@ const iso = (v: unknown): string | null =>
   v == null ? null : v instanceof Date ? v.toISOString() : new Date(String(v)).toISOString();
 
 type Ts = Date | string | null;
-type CaregiverRow = { id: string; name: string; cadre: Cadre; languages: string; status: "Deployed" | "Bench" | "Training" };
+type CaregiverRow = { id: string; name: string; cadre: Cadre; languages: string; status: CaregiverStatus; left_at: Ts };
+type AssignmentRow = { id: string; patient_id: string; caregiver_id: string; caregiver_name: string; role: "caregiver" | "backup"; started_at: Ts; ended_at: Ts; end_reason: string | null; note: string };
 type PatientFull = {
   id: string; name: string; age: number; condition: string; guardian_name: string; guardian_phone: string;
   service_line: (typeof SERVICE_LINES)[number]; journey_step: number; tier: Tier | null;
@@ -37,8 +39,8 @@ type ContactRow = { id: string; patient_id: string; name: string; relationship: 
 
 export const getConsole = createServerFn({ method: "GET" }).handler(async (): Promise<ConsoleState> => {
   await requireStaff();
-  const [caregivers, patients, shifts, incidents, complaints, contacts] = await Promise.all([
-    query<CaregiverRow>(`select id, name, cadre, languages, status from caregivers order by created_at`),
+  const [caregivers, patients, shifts, incidents, complaints, contacts, assignments] = await Promise.all([
+    query<CaregiverRow>(`select id, name, cadre, languages, status, left_at from caregivers order by created_at`),
     query<PatientFull>(
       `select id, name, age, condition, guardian_name, guardian_phone, service_line, journey_step, tier,
               caregiver_id, backup_id, care_start, last_nurse_visit,
@@ -62,9 +64,17 @@ export const getConsole = createServerFn({ method: "GET" }).handler(async (): Pr
     query<ContactRow>(
       `select id, patient_id, name, relationship, phone, consent_at from family_contacts where active order by created_at`,
     ),
+    query<AssignmentRow>(
+      `select a.id, a.patient_id, a.caregiver_id, c.name as caregiver_name, a.role, a.started_at, a.ended_at, a.end_reason, a.note
+         from caregiver_assignments a join caregivers c on c.id = a.caregiver_id order by a.started_at desc limit 1000`,
+    ),
   ]);
   return {
-    caregivers,
+    caregivers: caregivers.map((c) => ({ id: c.id, name: c.name, cadre: c.cadre, languages: c.languages, status: c.status, leftAt: iso(c.left_at) })),
+    assignments: assignments.map((a) => ({
+      id: a.id, patientId: a.patient_id, caregiverId: a.caregiver_id, caregiverName: a.caregiver_name, role: a.role,
+      startedAt: iso(a.started_at) ?? "", endedAt: iso(a.ended_at), endReason: a.end_reason, note: a.note,
+    })),
     patients: patients.map((p) => ({
       id: p.id, name: p.name, age: Number(p.age), condition: p.condition, guardian: p.guardian_name,
       guardianPhone: p.guardian_phone, serviceLine: p.service_line, journeyStep: Number(p.journey_step),
@@ -103,20 +113,37 @@ export const addCaregiver = createServerFn({ method: "POST" })
   });
 
 export const setCaregiverStatus = createServerFn({ method: "POST" })
-  .validator(z.object({ id, status: z.enum(["Training", "Bench", "Deployed"]) }))
+  .validator(z.object({ id, status: z.enum(["Training", "Bench", "Deployed", "Left"]) }))
   .handler(async ({ data }) => {
     const staff = await requireStaff();
+    if (data.status === "Left") {
+      // Leaving: take them off every active patient (main and backup) so those patients show
+      // "needs a caregiver" and can be reassigned. History and logs are kept.
+      const affected = await query<{ id: string; name: string; role: "caregiver" | "backup" }>(
+        `select id, name, case when caregiver_id = $1 then 'caregiver' else 'backup' end as role
+           from patients where (caregiver_id = $1 or backup_id = $1) and journey_step < $2`, [data.id, CLOSURE_STEP]);
+      for (const p of affected) {
+        await auditedQuery(
+          `update patients set ${p.role === "caregiver" ? "caregiver_id" : "backup_id"} = null, updated_at = now() where id = $1 returning id`, [p.id],
+          { actor: staff, action: "patient.assignment_changed", targetType: "patient", details: { fields: [p.role], reason: "caregiver_left" } });
+        await syncAssignments(p.id, staff, "caregiver_left");
+      }
+      await auditedQuery(`update caregivers set status = 'Left', left_at = now() where id = $1 returning id`, [data.id],
+        { actor: staff, action: "caregiver.status_changed", targetType: "caregiver", details: { fields: ["status"] } });
+      return { affected };
+    }
     await auditedQuery(
-      `update caregivers set status = $2 where id = $1 returning id`, [data.id, data.status],
+      `update caregivers set status = $2, left_at = null where id = $1 returning id`, [data.id, data.status],
       { actor: staff, action: "caregiver.status_changed", targetType: "caregiver", details: { fields: ["status"] } });
+    return { affected: [] };
   });
 
 // ---- Patients ----
-type PatientRow = { id: string; journey_step: number; tier: Tier | null; caregiver_id: string | null; care_start: unknown };
+type PatientRow = { id: string; journey_step: number; tier: Tier | null; caregiver_id: string | null; backup_id: string | null; care_start: unknown };
 
 async function loadPatient(patientId: string) {
   const [p] = await query<PatientRow>(
-    `select id, journey_step, tier, caregiver_id, care_start from patients where id = $1`, [patientId]);
+    `select id, journey_step, tier, caregiver_id, backup_id, care_start from patients where id = $1`, [patientId]);
   if (!p) throw new Refusal("That patient no longer exists. Refresh the page.");
   return { ...p, rule: { journeyStep: p.journey_step, tier: p.tier, caregiverId: p.caregiver_id } };
 }
@@ -135,9 +162,32 @@ export const addPatient = createServerFn({ method: "POST" })
       { actor: staff, action: "patient.created", targetType: "patient" });
     if (data.enquiryId) {
       await auditedQuery(
-      `update enquiries set status = 'closed', updated_at = now() where id = $1 returning id`, [data.enquiryId],
+      `update enquiries set status = 'converted', follow_up_on = null, updated_at = now() where id = $1 returning id`, [data.enquiryId],
       { actor: staff, action: "enquiry.status_changed", targetType: "enquiry", details: { fields: ["status"] } });
     }
+  });
+
+const patientDetails = z.object({
+  name: text(100).min(1), age: z.string().trim().regex(/^\d{0,3}$/).default(""), condition: text(500),
+  guardian: text(100), guardianPhone: text(30), serviceLine: z.enum(SERVICE_LINES),
+});
+
+/** Correct a patient's basic details (typos, a new guardian number, a different service). */
+export const updatePatient = createServerFn({ method: "POST" })
+  .validator(patientDetails.extend({ id }))
+  .handler(async ({ data }) => {
+    const staff = await requireStaff();
+    const [before] = await query<{ name: string; age: number; condition: string; guardian_name: string; guardian_phone: string; service_line: string }>(
+      `select name, age, condition, guardian_name, guardian_phone, service_line from patients where id = $1`, [data.id]);
+    if (!before) throw new Refusal("That patient no longer exists. Refresh the page.");
+    const after = { name: data.name, age: Number(data.age) || 0, condition: data.condition, guardian_name: data.guardian, guardian_phone: data.guardianPhone, service_line: data.serviceLine };
+    const map = { name: "name", age: "age", condition: "condition", guardian_name: "guardian", guardian_phone: "guardian_phone", service_line: "service_line" } as const;
+    const fields = (Object.keys(map) as (keyof typeof map)[]).filter((k) => String(before[k]) !== String(after[k])).map((k) => map[k]);
+    if (!fields.length) return;
+    await auditedQuery(
+      `update patients set name = $2, age = $3, condition = $4, guardian_name = $5, guardian_phone = $6, service_line = $7, updated_at = now()
+        where id = $1 returning id`, [data.id, after.name, after.age, after.condition, after.guardian_name, after.guardian_phone, after.service_line],
+      { actor: staff, action: "patient.details_updated", targetType: "patient", details: { fields } });
   });
 
 export const savePatientIntake = createServerFn({ method: "POST" })
@@ -180,26 +230,35 @@ export const setPatientTier = createServerFn({ method: "POST" })
       `update patients set tier = $2, caregiver_id = $3, backup_id = $4, updated_at = now() where id = $1 returning id`, [data.id, data.tier, stillFits(row?.caregiver_id ?? null) ? row?.caregiver_id ?? null : null,
         stillFits(row?.backup_id ?? null) ? row?.backup_id ?? null : null],
       { actor: staff, action: "patient.tier_changed", targetType: "patient", details: { fields: ["tier", "caregiver", "backup"] } });
+    await syncAssignments(data.id, staff, "tier_change");
   });
 
+const REASON_KEYS = Object.keys(REASSIGN_REASONS) as [keyof typeof REASSIGN_REASONS, ...(keyof typeof REASSIGN_REASONS)[]];
+
+/** Assign, change ("reassign") or remove a patient's caregiver or backup. Replacing someone needs a
+ *  reason (caregiver left / family asked / other), recorded on the assignment history. */
 export const assignCaregiver = createServerFn({ method: "POST" })
-  .validator(z.object({ id, caregiverId: id.nullable(), role: z.enum(["caregiver", "backup"]) }))
+  .validator(z.object({ id, caregiverId: id.nullable(), role: z.enum(["caregiver", "backup"]), reason: z.enum(REASON_KEYS).optional(), note: text(500).optional() }))
   .handler(async ({ data }) => {
     const staff = await requireStaff();
     const p = await loadPatient(data.id);
     const column = data.role === "caregiver" ? "caregiver_id" : "backup_id";
+    const current = data.role === "caregiver" ? p.caregiver_id : p.backup_id;
+    if (current === data.caregiverId) return;
     if (data.caregiverId) {
-      const [c] = await query<{ id: string; cadre: Cadre }>(`select id, cadre from caregivers where id = $1`, [data.caregiverId]);
+      const [c] = await query<{ id: string; cadre: Cadre; status: CaregiverStatus }>(`select id, cadre, status from caregivers where id = $1`, [data.caregiverId]);
       if (!c) throw new Refusal("That caregiver no longer exists. Refresh the page.");
       const reason = assignmentBlockReason(p.rule, c, data.role);
       if (reason) throw new Refusal(reason);
     }
+    if (current && !data.reason) throw new Refusal("Choose why the caregiver is being changed.");
     // A new main caregiver who was the backup stops being the backup.
     await auditedQuery(
       `update patients set ${column} = $2, updated_at = now()
               ${data.role === "caregiver" ? ", backup_id = case when backup_id = $2 then null else backup_id end" : ""}
         where id = $1 returning id`, [data.id, data.caregiverId],
-      { actor: staff, action: "patient.assignment_changed", targetType: "patient", details: { fields: [data.role] } });
+      { actor: staff, action: "patient.assignment_changed", targetType: "patient", details: { fields: [data.role], ...(data.reason ? { reason: data.reason } : {}) } });
+    await syncAssignments(data.id, staff, data.reason ?? "reassigned", data.note ?? "");
   });
 
 export const advancePatient = createServerFn({ method: "POST" })
@@ -217,6 +276,8 @@ export const advancePatient = createServerFn({ method: "POST" })
               backup_id = case when journey_step + 1 >= $3 then null else backup_id end
         where id = $1 and journey_step = $2 returning id`, [data.id, p.journey_step, CLOSURE_STEP],
       { actor: staff, action: "patient.journey_advanced", targetType: "patient", details: { fields: ["journey_step"] } });
+    if (p.journey_step + 1 >= CLOSURE_STEP) await syncAssignments(data.id, staff, "care_closed");
+    else if (p.caregiver_id) await refreshRosterStatus([p.caregiver_id], staff); // care starting → Deployed
   });
 
 export const logNurseVisit = createServerFn({ method: "POST" })
