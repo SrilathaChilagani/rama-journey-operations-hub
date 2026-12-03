@@ -246,6 +246,7 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 | 2026-12-03 | Show brand orange on the website and use the Rama Cares logo | Done | RamaLogo.tsx, styles.css |
 | 2026-12-03 | Use the exact uploaded Rama Cares logo mark and favicon | Done | src/assets/rama-cares-mark.png, public/favicon.png |
 | 2026-12-03 | Staff password + text-code sign-in on ramacares.in | Dropped — already built and confirmed live 2026-12-01 | none |
+| 2026-12-03 | Family portal to view progress without console access | Dropped — already built (/family, SMS sign-in, journey timeline) | none |
 | 2026-12-03 | Patient intake form before family link | Done in code (ADR-019); needs migration 008 applied, live save unverified | db/migrations/008_patient_intake.sql, src/lib/intake.ts, src/routes/patients.tsx |
 | 2026-12-03 | Publish from Lovable to ramacares.in + walk family flow | Dropped — ramacares.in is served by Vercel from GitHub; Lovable publish cannot update it; family flow needs owner sign-in and SMS | none |
 | 2026-12-03 | Wire SOP assistant to live console for real AI answers | Done in code — switched to Claude directly (ADR-018); owner must add ANTHROPIC_API_KEY in Vercel and redeploy | src/server/sop-assistant.ts |
