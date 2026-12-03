@@ -39,6 +39,8 @@
 - Owner prefers no yes/no confirmations — proceed and finish.
 
 ## Next Action
+- **2026-12-02 21:37 CST:** templates STILL pending (~23 h). Sender +919182683228 ONLINE, limit 250
+  customers/24 h. Asked owner to check WhatsApp Manager → Message templates for Meta's own status.
 - **Now:** WhatsApp templates pending Meta review (resubmitted 22:41 CST 2026-12-01). When approved,
   submit a ZZ test enquiry on ramacares.in, confirm Twilio status `delivered` to the 3 staff
   numbers, delete test rows. Audit + booking done.
