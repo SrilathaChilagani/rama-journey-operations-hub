@@ -165,6 +165,9 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 - **Mobile booking verified live** (iPhone 13 viewport): validation message, 3 steps, review,
   "Assessment requested.", no page errors; enquiry saved; test rows deleted.
 
+### 2026-12-02
+- Site colours matched to the Rama Cares logo — deep teal + warm orange (Lovable, `7343a31`, `src/styles.css` only).
+
 ## 🐞 Known Issues / Limitations
 - SOP assistant needs the AI Gateway server key on Vercel and a real signed-in verification;
   sandbox inference is configured but its existing database credentials are absent.
@@ -238,3 +241,4 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 | 2026-12-01 | Move Rama Cares to its own new Twilio account (off CalDoc's) and make it production-ready | Done — live SMS sign-in confirmed; compliance profile approved. Remaining: close old subaccount, sandbox join, WhatsApp sender (needs Facebook) | Twilio + Vercel env |
 | 2026-12-01 | Turn on WhatsApp alerts with the new Rama Cares sender (+91 91826 83228) and test numbers | In progress — live; templates resubmitted, pending Meta approval; then re-test delivery | Vercel env |
 | 2026-12-01 | Turn on audit history (migration 007 + STAFF_AUDIT_ENABLED) and check the mobile booking form on the live site | Done — audit live + probe recorded; booking verified on mobile; flaky audit tests fixed | `db/migrations/007_audit_log.sql`, Vercel env |
+| 2026-12-02 | Match site colours to the Rama Cares logo (teal + orange) — made in Lovable | Done | `7343a31` |
