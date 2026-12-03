@@ -243,3 +243,4 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 | 2026-12-01 | Turn on audit history (migration 007 + STAFF_AUDIT_ENABLED) and check the mobile booking form on the live site | Done — audit live + probe recorded; booking verified on mobile; flaky audit tests fixed | `db/migrations/007_audit_log.sql`, Vercel env |
 | 2026-12-02 | Match site colours to the Rama Cares logo (teal + orange) — made in Lovable | Done | `7343a31` |
 | 2026-12-03 | Show brand orange on the website and use the Rama Cares logo | Done | RamaLogo.tsx, styles.css |
+| 2026-12-03 | Use the exact uploaded Rama Cares logo mark and favicon | Done | src/assets/rama-cares-mark.png, public/favicon.png |
