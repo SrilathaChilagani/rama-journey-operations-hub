@@ -176,6 +176,8 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
   website, category Medical and Health. Email/address left blank until owner's contact details.
   Display name "Rama Cares" set; number still shows to people who haven't saved it until Meta
   business verification.
+- **Price list + negotiated prices live (ADR-024, `a91a9d4`):** migration 012 applied; service pages
+  restyled; legal name TRICON CODE PRIVATE LIMITED shown. 163 tests pass.
 - **Care plan & quote live (ADR-023, `eaa3299`):** migration 011 applied; patient-card editor, printable
   quote /plan/$id, family-portal acceptance, step 3→4 gate. Contact details live. 160 tests pass.
 - **Lifecycle features live (ADR-022, `b19233a`):** Reassign button + caregiver history, caregiver
@@ -298,6 +300,6 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 | 2026-12-03 | Build: (1) caregiver leaving + Reassign button (caregiver left / family wants a change → pick an available, qualified caregiver), (3) edit patient details, (2) lead management (notes, follow-up, converted/lost + reason), (6) Equipment & supplies bookable, (5) staff handovers/notes/tasks with free text + standard-task checklist | Done — migration 010 applied, deployed (`b19233a`), live smoke check OK (4 booking options, console pages load, no errors). Owner to click through signed in | ADR-022, `db/migrations/010_lifecycle.sql`, `src/server/assignments.ts`, `src/routes/{caregivers,patients,enquiries,notes}.tsx` |
 | 2026-12-03 | Contact details on the site: phone 9182683228, email admin@ramacares.in, contact person Pavan Kumar Chilagani | Done — live on footers, service pages, privacy (grievance officer), printable quote; WhatsApp profile email set | `src/lib/site-config.ts`, `src/components/rc/ContactLine.tsx` |
 | 2026-12-03 | Build care plan & quote records (step 3) | Done — migration 011 applied, deployed (`eaa3299`), live check OK. Owner to try on a test patient | ADR-023, `db/migrations/011_care_plans.sql`, `src/server/care-plans.ts`, `src/routes/plan.$id.tsx` |
-| 2026-12-03 | Owner confirmed: Pavan Kumar Chilagani is grievance officer; admin@ramacares.in receives email. Legal name: TRICON CODE PRIVATE LIMITED | Built — privacy ("Rama Cares (a service of TRICON CODE PRIVATE LIMITED)"), footers, quote header; deploys with migration 012 | `src/lib/site-config.ts` |
-| 2026-12-03 | Restyle service pages' main content to match the homepage | Built (checked desktop + mobile locally, no overflow); deploys with migration 012 | `src/routes/services.$slug.tsx` |
-| 2026-12-03 | Price list + capture negotiated prices (list price vs agreed price, who/why) on quotes | Built + tested (163 tests) — committed locally, NOT pushed; waiting for owner's "apply migration 012" | ADR-024, `db/migrations/012_price_list.sql`, `src/routes/prices.tsx`, `src/server/price-list.ts` |
+| 2026-12-03 | Owner confirmed: Pavan Kumar Chilagani is grievance officer; admin@ramacares.in receives email. Legal name: TRICON CODE PRIVATE LIMITED | Done — live on privacy, footers, quote header (`a91a9d4`) | `src/lib/site-config.ts` |
+| 2026-12-03 | Restyle service pages' main content to match the homepage | Done — live on all 4 service pages, desktop + mobile, no errors (`a91a9d4`) | `src/routes/services.$slug.tsx` |
+| 2026-12-03 | Price list + capture negotiated prices (list price vs agreed price, who/why) on quotes | Done — migration 012 applied, deployed (`a91a9d4`), live check OK. Owner to add standard prices | ADR-024, `db/migrations/012_price_list.sql`, `src/routes/prices.tsx`, `src/server/price-list.ts` |
