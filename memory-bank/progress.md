@@ -167,6 +167,8 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 
 ### 2026-12-02
 - Site colours matched to the Rama Cares logo — deep teal + warm orange (Lovable, `7343a31`, `src/styles.css` only).
+- **WhatsApp alerts LIVE (2026-12-03):** Meta approved all 4 templates. Live test enquiry → email
+  sent + WhatsApp **delivered** to all 3 staff numbers from the Rama Cares sender. Test rows deleted.
 - Pulled Lovable `4d07f27`…`dfb43a9`: SOP assistant → Claude directly (ADR-018), patient intake before
   family access (ADR-019, migration 008), logo + favicon, booking age-field alignment. 116 tests pass
   ×3, typecheck + build clean; live on ramacares.in. Migration 008 **applied** 2026-12-03 (intake +
@@ -178,7 +180,7 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 - Audit history only covers events from 2026-12-01 onward (no historical coverage).
 - Android Chrome full SMS auto-fill needs a custom Verify template ending `@ramacares.in #<code>` (Twilio support approval); keyboard suggestion works now.
 - Twilio console-only settings still to do: low-balance alert / auto-recharge, SMS geo permissions (India + family countries).
-- WhatsApp alerts won't deliver (63016) until Meta approves the 4 templates (pending since 2026-12-01 22:41 CST). Check: `bun run wa:twilio-templates`.
+- WhatsApp sender limit 250 customers/24 h until Meta business verification is done.
 - No inbound WhatsApp webhook — family replies on WhatsApp aren't seen by the app.
 - Resend API key is send-only (can't list domains) — fine for the app.
 - No automatic retry for failed notifications.
@@ -199,9 +201,8 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 0a. **SOP assistant** — owner chose Claude direct (ADR-018, code done 2026-12-03). Add server-only `ANTHROPIC_API_KEY` to Vercel prod + preview, redeploy,
     and verify a real staff request/readback. Requires existing database/session and deployment access.
 0. ~~Audit activation~~ — done 2026-12-01. Owner to open /audit once signed in.
-1. **Messaging go-live** — ~~Resend~~ done 2026-11-28. Twilio upgrade; WhatsApp sandbox test; then
-   register the Rama Cares WhatsApp sender in Twilio (needs Facebook login + Meta business portfolio
-   in Meta's sign-up), copy `TWILIO_WA_CONTENT_*` + sender to Vercel. Meta direct later (ADR-014).
+1. ~~Messaging go-live~~ — done 2026-12-03 (email, SMS codes, WhatsApp). Remaining: Meta business
+   verification (raises 250/day limit); WhatsApp reply handling (optional); Meta direct later (ADR-014).
 1b. **Owner config** — privacy contact fields in `site-config.ts`. (Sentry done 2026-11-28.)
 2. ~~Booking go-live verification~~ — done 2026-12-01. Caregiver search and maps remain rolled back; must respect assessment gate if requested.
 3. **Prices and pay** — still `[TO SET]`.
@@ -244,7 +245,7 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 - 2026-11-29 | Family portal: show care request status (all 8 steps done/current/upcoming) and next actions for Rama Cares and the family | Done | src/lib/care-rules.ts (familyRequestStatus), src/lib/family-status.test.ts, src/routes/family.tsx
 | 2026-11-30 | Keep Rama Cares separate from the CalDoc US company (don't use it for Rama Cares accounts) | Done — recorded in productContext | `memory-bank/productContext.md` |
 | 2026-12-01 | Move Rama Cares to its own new Twilio account (off CalDoc's) and make it production-ready | Done — live SMS sign-in confirmed; compliance profile approved. Remaining: close old subaccount, sandbox join, WhatsApp sender (needs Facebook) | Twilio + Vercel env |
-| 2026-12-01 | Turn on WhatsApp alerts with the new Rama Cares sender (+91 91826 83228) and test numbers | In progress — live; templates resubmitted, pending Meta approval; then re-test delivery | Vercel env |
+| 2026-12-01 | Turn on WhatsApp alerts with the new Rama Cares sender (+91 91826 83228) and test numbers | Done 2026-12-03 — templates approved; live delivery confirmed to all 3 numbers | Vercel env |
 | 2026-12-01 | Turn on audit history (migration 007 + STAFF_AUDIT_ENABLED) and check the mobile booking form on the live site | Done — audit live + probe recorded; booking verified on mobile; flaky audit tests fixed | `db/migrations/007_audit_log.sql`, Vercel env |
 | 2026-12-02 | Match site colours to the Rama Cares logo (teal + orange) — made in Lovable | Done | `7343a31` |
 | 2026-12-03 | Show brand orange on the website and use the Rama Cares logo | Done | RamaLogo.tsx, styles.css |
