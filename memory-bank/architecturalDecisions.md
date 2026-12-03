@@ -289,3 +289,22 @@
   still validates with `finalizeRecommendation`; privacy safeguards unchanged. Test file runs in the
   Node environment (`// @vitest-environment node`); `src/test/setup.ts` guards browser stubs.
 - **Consequences:** Opus 5.5 costs $4/$20 per MTok — set `ANTHROPIC_MODEL=claude-sonnet-5-5` to halve it.
+
+## ADR-021: WhatsApp inbox — receive, alert, reply from the console
+- **Date:** 2026-12-03 (Claude Code)
+- **Status:** Accepted
+- **Context:** Messages sent to the Twilio WhatsApp sender (+91 91826 83228) went nowhere (no webhook);
+  families replying to daily reports would never be seen.
+- **Decision:** Server route `POST /api/whatsapp/inbound` (TanStack server route) verifies
+  `X-Twilio-Signature` (HMAC-SHA1, `src/server/twilio-signature.ts`) against `APP_BASE_URL` + path
+  and the request URL; stores rows in `whatsapp_messages` (migration 009, Twilio MessageSid unique →
+  retries harmless); patient/contact looked up from `family_contacts` at read time. Staff alert:
+  email only (`notifyStaff(..., ["email"])`, kind `whatsapp_in`), at most one per conversation per
+  30 min. STOP/START (whole message) toggles the contact's notify prefs with a confirmation reply.
+  Console `/whatsapp`: conversations, thread, free-text reply only within 24 h of the last incoming
+  message (WhatsApp rule), "Mark handled"; replies and handled are audited
+  (`whatsapp.reply_sent`, `whatsapp.handled`). Attachments are counted, not shown.
+- **Alternatives considered:** WhatsApp Business app on the same number (not possible while on the
+  API; coexistence only for numbers that start on the app); staff WhatsApp alert (needs another
+  approved template — can add later).
+- **Consequences:** Twilio bills inbound + outbound messages (~$0.005 each). No media viewing yet.

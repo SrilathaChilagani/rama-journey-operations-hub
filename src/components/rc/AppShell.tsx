@@ -201,6 +201,7 @@ const NAV = [
   { to: "/shifts", label: "Daily care log" },
   { to: "/incidents", label: "Incidents & complaints" },
   { to: "/sop-assistant", label: "SOP assistant" },
+  { to: "/whatsapp", label: "WhatsApp inbox" },
   { to: "/notifications", label: "Notifications" },
   { to: "/staff", label: "Staff logins", adminOnly: true },
   { to: "/audit", label: "Audit log", adminOnly: true },

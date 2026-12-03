@@ -22,7 +22,9 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ShiftsRouteImport } from './routes/shifts'
 import { Route as SopAssistantRouteImport } from './routes/sop-assistant'
 import { Route as StaffRouteImport } from './routes/staff'
+import { Route as WhatsappRouteImport } from './routes/whatsapp'
 import { Route as ServicesSlugRouteImport } from './routes/services.$slug'
+import { Route as ApiWhatsappInboundRouteImport } from './routes/api/whatsapp/inbound'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -89,9 +91,19 @@ const StaffRoute = StaffRouteImport.update({
   path: '/staff',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WhatsappRoute = WhatsappRouteImport.update({
+  id: '/whatsapp',
+  path: '/whatsapp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ServicesSlugRoute = ServicesSlugRouteImport.update({
   id: '/services/$slug',
   path: '/services/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWhatsappInboundRoute = ApiWhatsappInboundRouteImport.update({
+  id: '/api/whatsapp/inbound',
+  path: '/api/whatsapp/inbound',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -109,7 +121,9 @@ export interface FileRoutesByFullPath {
   '/shifts': typeof ShiftsRoute
   '/sop-assistant': typeof SopAssistantRoute
   '/staff': typeof StaffRoute
+  '/whatsapp': typeof WhatsappRoute
   '/services/$slug': typeof ServicesSlugRoute
+  '/api/whatsapp/inbound': typeof ApiWhatsappInboundRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -125,7 +139,9 @@ export interface FileRoutesByTo {
   '/shifts': typeof ShiftsRoute
   '/sop-assistant': typeof SopAssistantRoute
   '/staff': typeof StaffRoute
+  '/whatsapp': typeof WhatsappRoute
   '/services/$slug': typeof ServicesSlugRoute
+  '/api/whatsapp/inbound': typeof ApiWhatsappInboundRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -142,7 +158,9 @@ export interface FileRoutesById {
   '/shifts': typeof ShiftsRoute
   '/sop-assistant': typeof SopAssistantRoute
   '/staff': typeof StaffRoute
+  '/whatsapp': typeof WhatsappRoute
   '/services/$slug': typeof ServicesSlugRoute
+  '/api/whatsapp/inbound': typeof ApiWhatsappInboundRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -160,7 +178,9 @@ export interface FileRouteTypes {
     | '/shifts'
     | '/sop-assistant'
     | '/staff'
+    | '/whatsapp'
     | '/services/$slug'
+    | '/api/whatsapp/inbound'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -176,7 +196,9 @@ export interface FileRouteTypes {
     | '/shifts'
     | '/sop-assistant'
     | '/staff'
+    | '/whatsapp'
     | '/services/$slug'
+    | '/api/whatsapp/inbound'
   id:
     | '__root__'
     | '/'
@@ -192,7 +214,9 @@ export interface FileRouteTypes {
     | '/shifts'
     | '/sop-assistant'
     | '/staff'
+    | '/whatsapp'
     | '/services/$slug'
+    | '/api/whatsapp/inbound'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -209,7 +233,9 @@ export interface RootRouteChildren {
   ShiftsRoute: typeof ShiftsRoute
   SopAssistantRoute: typeof SopAssistantRoute
   StaffRoute: typeof StaffRoute
+  WhatsappRoute: typeof WhatsappRoute
   ServicesSlugRoute: typeof ServicesSlugRoute
+  ApiWhatsappInboundRoute: typeof ApiWhatsappInboundRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -305,11 +331,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StaffRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/whatsapp': {
+      id: '/whatsapp'
+      path: '/whatsapp'
+      fullPath: '/whatsapp'
+      preLoaderRoute: typeof WhatsappRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/services/$slug': {
       id: '/services/$slug'
       path: '/services/$slug'
       fullPath: '/services/$slug'
       preLoaderRoute: typeof ServicesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/whatsapp/inbound': {
+      id: '/api/whatsapp/inbound'
+      path: '/api/whatsapp/inbound'
+      fullPath: '/api/whatsapp/inbound'
+      preLoaderRoute: typeof ApiWhatsappInboundRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -329,7 +369,9 @@ const rootRouteChildren: RootRouteChildren = {
   ShiftsRoute: ShiftsRoute,
   SopAssistantRoute: SopAssistantRoute,
   StaffRoute: StaffRoute,
+  WhatsappRoute: WhatsappRoute,
   ServicesSlugRoute: ServicesSlugRoute,
+  ApiWhatsappInboundRoute: ApiWhatsappInboundRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

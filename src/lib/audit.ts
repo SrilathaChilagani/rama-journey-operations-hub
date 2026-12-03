@@ -5,6 +5,7 @@ export const AUDIT_ACTIONS = [
   "caregiver.created", "caregiver.status_changed", "patient.created", "patient.intake_saved", "patient.tier_changed", "patient.assignment_changed",
   "patient.journey_advanced", "patient.nurse_visit", "shift.created", "incident.created", "incident.status_changed",
   "complaint.created", "complaint.status_changed", "family.access_granted", "family.access_removed", "enquiry.status_changed",
+  "whatsapp.reply_sent", "whatsapp.handled",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 export const ACTION_LABELS: Record<AuditAction, string> = {
@@ -16,6 +17,7 @@ export const ACTION_LABELS: Record<AuditAction, string> = {
   "incident.created": "Incident reported", "incident.status_changed": "Incident status changed", "complaint.created": "Complaint logged",
   "complaint.status_changed": "Complaint status changed", "family.access_granted": "Family access granted or updated",
   "family.access_removed": "Family access removed", "enquiry.status_changed": "Enquiry status changed",
+  "whatsapp.reply_sent": "WhatsApp reply sent", "whatsapp.handled": "WhatsApp conversation marked handled",
 };
 export const AUDIT_CATEGORIES = ["sign-in", "staff", "care"] as const;
 export function auditCategory(action: AuditAction): (typeof AUDIT_CATEGORIES)[number] {

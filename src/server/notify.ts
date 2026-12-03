@@ -10,7 +10,7 @@ import type { Message } from "@/lib/notify-messages";
 import { reportError } from "@/lib/sentry";
 import { query } from "./db";
 
-export type Kind = "enquiry_new" | "concern_new" | "incident_family" | "daily_report";
+export type Kind = "enquiry_new" | "concern_new" | "incident_family" | "daily_report" | "whatsapp_in";
 type Env = Record<string, string | undefined>;
 type Fetch = typeof fetch;
 const TIMEOUT_MS = 8000;
@@ -68,6 +68,27 @@ async function sendWhatsAppTwilio(to: string, msg: Message, env: Env, fetchImpl:
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "network error" };
   }
+}
+
+/** Free-text WhatsApp (no template). WhatsApp only delivers these within 24 h of the person's last
+ *  message to us — used for staff replies from the inbox. */
+export async function sendWhatsAppText(to: string, body: string, env: Env = process.env, fetchImpl: Fetch = fetch): Promise<SendResult> {
+  if (env["WHATSAPP_ACCESS_TOKEN"] && env["WHATSAPP_PHONE_NUMBER_ID"]) {
+    try {
+      const res = await withTimeout(fetchImpl, `${override(env, "WHATSAPP_API_BASE_URL", "https://graph.facebook.com")}/${env["WHATSAPP_GRAPH_VERSION"] || "v23.0"}/${env["WHATSAPP_PHONE_NUMBER_ID"]}/messages`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${env["WHATSAPP_ACCESS_TOKEN"]}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ messaging_product: "whatsapp", to: to.replace(/\D/g, ""), type: "text", text: { body } }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { messages?: { id: string }[]; error?: { code?: number; message?: string } };
+      const id = data.messages?.[0]?.id;
+      return res.ok && id ? { ok: true, id } : { ok: false, error: `WhatsApp ${data.error?.code ?? res.status}: ${data.error?.message ?? "send failed"}` };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : "network error" };
+    }
+  }
+  if (env["TWILIO_ACCOUNT_SID"] && env["TWILIO_AUTH_TOKEN"] && env["TWILIO_WHATSAPP_FROM"]) return sendWhatsAppTwilio(to, { subject: "", body }, env, fetchImpl);
+  return { ok: false, error: "WhatsApp not configured", skipped: true };
 }
 
 /** Meta Cloud API (direct, no reseller). Always an approved template (wa-templates.ts). */
@@ -148,8 +169,9 @@ export function staffTargets(env: Env = process.env): Target[] {
   ];
 }
 
-export const notifyStaff = (kind: Kind, msg: Message, patientId: string | null = null) =>
-  safely(() => deliver(kind, staffTargets(), msg, patientId));
+/** `channels` limits the alert, e.g. email only when no approved WhatsApp template exists for it. */
+export const notifyStaff = (kind: Kind, msg: Message, patientId: string | null = null, channels?: Target["channel"][]) =>
+  safely(() => deliver(kind, staffTargets().filter((t) => !channels || channels.includes(t.channel)), msg, patientId));
 
 /** Family contacts who signed in, consented, and kept this kind of message switched on. */
 export const notifyFamily = (kind: "incident_family" | "daily_report", patientId: string, msg: Message) =>
