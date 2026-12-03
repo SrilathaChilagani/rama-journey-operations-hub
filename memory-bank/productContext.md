@@ -54,6 +54,9 @@ Unknown slug → `notFound()`.
   own WhatsApp sender. Don't run Rama Cares accounts, billing or the privacy policy's data
   controller under the CalDoc US company. Why: WhatsApp display-name/business verification,
   DPDP data-controller identity, and Indian tax/GST — plus ADR-007/008 separation.
+- WhatsApp numbers (owner decision 2026-12-03): +91 91826 83228 stays the Twilio API sender for
+  alerts/reports; a NEW SIM on the WhatsApp Business app will be the website chat-button number
+  (`whatsappNumber` in `src/lib/site-config.ts`). Not a US Twilio number (families should see +91).
 - WhatsApp through Twilio (owner confirmed 2026-12-01 after comparing with Meta direct); real Rama
   Cares sender via Twilio self sign-up. Separate WhatsApp Business **app** number recommended for the
   website chat button / manual chats (platform number can't receive replies in-app). Meta direct

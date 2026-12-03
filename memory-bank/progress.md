@@ -273,3 +273,4 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 | 2026-12-03 | Set up SOP assistant with the Anthropic key | Done (code + Vercel key) — awaiting Anthropic credit; then live test | ADR-020, `src/server/sop-assistant.ts` |
 | 2026-12-03 | Set up the WhatsApp business profile (logo, about, website) for +91 91826 83228 | Done — logo, about, description, website, category set via Twilio | `628a46b`, Twilio sender profile |
 | 2026-12-03 | Meta business verification for Rama Cares | Done by owner — waiting for Meta to raise limit / show name | Meta Business |
+| 2026-12-03 | Chat button: keep +91 91826 83228 for alerts; owner to get a new SIM on the WhatsApp Business app for the chat button | Decided — awaiting new number | `src/lib/site-config.ts` |
