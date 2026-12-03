@@ -82,7 +82,7 @@ export function finalizeRecommendation(request: SopRequest, raw: unknown): SopRe
   if (parsed.nextAction !== nextAction) throw new Error("Recommendation conflicts with the SOP next action");
   const steps = [...new Set([...parsed.steps, ...(nextAction === "assessment" ? [2] : [])])].sort((a, b) => a - b);
   return {
-    ...parsed, steps, action: actionDetails(nextAction), model: "openai/gpt-6-astra",
+    ...parsed, steps, action: actionDetails(nextAction), model: "anthropic/claude",
     guardrails: [sopReference().assignmentGate, sopReference().clinicalBoundary],
   };
 }
