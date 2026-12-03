@@ -15,7 +15,7 @@ describe("Claude SOP inference", () => {
     if (!result.ok) throw new Error(result.error);
     expect(result.recommendation.nextAction).toBe("assessment");
     expect(result.recommendation.steps).toEqual([1, 2, 3]);
-    const sent = JSON.parse(fetchMock.mock.calls[0][1].body);
+    const sent = JSON.parse(fetchMock.mock.calls[0]?.[1]?.body);
     expect(sent.model).toBe(SOP_DEFAULT_MODEL);
     expect(sent.messages).toEqual([{ role: "user", content: `Non-identifying service request: ${JSON.stringify(request)}` }]);
   });
