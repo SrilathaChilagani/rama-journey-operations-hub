@@ -245,3 +245,4 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 | 2026-12-03 | Show brand orange on the website and use the Rama Cares logo | Done | RamaLogo.tsx, styles.css |
 | 2026-12-03 | Use the exact uploaded Rama Cares logo mark and favicon | Done | src/assets/rama-cares-mark.png, public/favicon.png |
 | 2026-12-03 | Staff password + text-code sign-in on ramacares.in | Dropped — already built and confirmed live 2026-12-01 | none |
+| 2026-12-03 | Wire SOP assistant to live console for real AI answers | Requested — code already live-ready; waits on owner choice of AI provider and server key on Vercel | none |
