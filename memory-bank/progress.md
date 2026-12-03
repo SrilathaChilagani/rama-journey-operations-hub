@@ -202,8 +202,7 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 
 ## 🐞 Known Issues / Limitations
 - Fixed 2026-12-03: refusal messages weren't shown on pages with `loadConsoleData={false}` (Enquiries) — AppShell now shows an ErrorBanner there.
-- **Remaining audit gaps:** (7) service pages' body styling predates the logo
-  refresh; (8) no Terms of service page. Contact details added 2026-12-03 (confirm admin@ramacares.in receives mail; legal name still blank).
+- **Remaining audit gaps:** (8) no Terms of service page. Contact details + legal name done 2026-12-03.
 - Console screens not clicked through signed-in by Claude (needs SMS code / prod test data) —
   server-level journey test covers the logic; owner UAT script recommended.
 - SOP assistant needs ANTHROPIC_API_KEY on Vercel and a real signed-in verification;
@@ -299,3 +298,6 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 | 2026-12-03 | Build: (1) caregiver leaving + Reassign button (caregiver left / family wants a change → pick an available, qualified caregiver), (3) edit patient details, (2) lead management (notes, follow-up, converted/lost + reason), (6) Equipment & supplies bookable, (5) staff handovers/notes/tasks with free text + standard-task checklist | Done — migration 010 applied, deployed (`b19233a`), live smoke check OK (4 booking options, console pages load, no errors). Owner to click through signed in | ADR-022, `db/migrations/010_lifecycle.sql`, `src/server/assignments.ts`, `src/routes/{caregivers,patients,enquiries,notes}.tsx` |
 | 2026-12-03 | Contact details on the site: phone 9182683228, email admin@ramacares.in, contact person Pavan Kumar Chilagani | Done — live on footers, service pages, privacy (grievance officer), printable quote; WhatsApp profile email set | `src/lib/site-config.ts`, `src/components/rc/ContactLine.tsx` |
 | 2026-12-03 | Build care plan & quote records (step 3) | Done — migration 011 applied, deployed (`eaa3299`), live check OK. Owner to try on a test patient | ADR-023, `db/migrations/011_care_plans.sql`, `src/server/care-plans.ts`, `src/routes/plan.$id.tsx` |
+| 2026-12-03 | Owner confirmed: Pavan Kumar Chilagani is grievance officer; admin@ramacares.in receives email. Legal name: TRICON CODE PRIVATE LIMITED | Built — privacy ("Rama Cares (a service of TRICON CODE PRIVATE LIMITED)"), footers, quote header; deploys with migration 012 | `src/lib/site-config.ts` |
+| 2026-12-03 | Restyle service pages' main content to match the homepage | Built (checked desktop + mobile locally, no overflow); deploys with migration 012 | `src/routes/services.$slug.tsx` |
+| 2026-12-03 | Price list + capture negotiated prices (list price vs agreed price, who/why) on quotes | Built + tested (163 tests) — committed locally, NOT pushed; waiting for owner's "apply migration 012" | ADR-024, `db/migrations/012_price_list.sql`, `src/routes/prices.tsx`, `src/server/price-list.ts` |

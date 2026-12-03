@@ -413,7 +413,7 @@ function FamilyPlan({ plan, patientId, onAccepted }: { plan: CarePlan; patientId
             {plan.redFlags && <div><h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">When we call the nurse or 108</h3><p className="mt-1 whitespace-pre-wrap">{plan.redFlags}</p></div>}
             <div><h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Quote</h3>
               <ul className="mt-1 divide-y divide-border">
-                {plan.lineItems.map((l, i) => <li key={i} className="flex justify-between gap-3 py-1.5"><span>{l.label} <span className="text-muted-foreground">× {l.qty}{l.unit && ` ${l.unit}`}</span></span><span>{rupees(l.qty * l.unitPricePaise)}</span></li>)}
+                {plan.lineItems.map((l, i) => <li key={i} className="flex justify-between gap-3 py-1.5"><span>{l.label} <span className="text-muted-foreground">× {l.qty}{l.unit && ` ${l.unit}`}</span></span><span>{l.listPricePaise !== null && l.listPricePaise > l.unitPricePaise && <span className="mr-1 text-xs text-muted-foreground line-through">{rupees(l.qty * l.listPricePaise)}</span>}{rupees(l.qty * l.unitPricePaise)}</span></li>)}
               </ul>
               <dl className="mt-2 ml-auto grid max-w-xs grid-cols-2 gap-x-4 text-right">
                 {(t.discount > 0 || plan.gstPercent > 0) && <><dt className="text-muted-foreground">Subtotal</dt><dd>{rupees(t.subtotal)}</dd></>}

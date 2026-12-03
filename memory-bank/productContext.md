@@ -46,8 +46,12 @@ Unknown slug → `notFound()`.
   with a phone on file).
 
 ## Owner decisions on record
+- Legal entity: **TRICON CODE PRIVATE LIMITED** (Rama Cares is a service of it). Grievance officer
+  Pavan Kumar Chilagani confirmed; admin@ramacares.in receives mail (2026-12-03).
+- Prices: a staff price list (some items shown on the website); customer care may agree a different
+  price — quote keeps list vs agreed price and an internal reason (2026-12-03).
 - Public contact (2026-12-03): Pavan Kumar Chilagani, +91 91826 83228, admin@ramacares.in — also listed
-  as grievance officer on /privacy (owner to confirm the role). Note +91 91826 83228 is also the
+  as grievance officer on /privacy (confirmed 2026-12-03). Note +91 91826 83228 is also the
   WhatsApp API sender: calls ring the SIM phone; WhatsApps land in the console inbox.
 - Care plan & quote must be accepted before matching (step 3 → 4) — Claude Code rule, owner may revise.
 - Closure (journey step 8) ends care: caregiver + backup released, no new logs/nurse visits, no family

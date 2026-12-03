@@ -200,6 +200,7 @@ const NAV = [
   { to: "/caregivers", label: "Caregivers" },
   { to: "/shifts", label: "Daily care log" },
   { to: "/notes", label: "Handovers & tasks" },
+  { to: "/prices", label: "Price list" },
   { to: "/incidents", label: "Incidents & complaints" },
   { to: "/sop-assistant", label: "SOP assistant" },
   { to: "/whatsapp", label: "WhatsApp inbox" },

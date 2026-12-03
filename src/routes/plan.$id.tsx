@@ -40,7 +40,8 @@ function PrintablePlan() {
         <header className="flex flex-wrap items-start justify-between gap-4 border-b border-neutral-200 pb-4">
           <RamaLogo />
           <div className="text-right text-xs text-neutral-600">
-            <p className="font-medium text-neutral-900">{c.legalName || "Rama Cares"}</p>
+            <p className="font-medium text-neutral-900">Rama Cares</p>
+            {c.legalName && <p>A service of {c.legalName}</p>}
             <p>Nurse-led home care · Hyderabad</p>
             {c.contactPhone && <p>{c.contactPhone}</p>}
             {c.contactEmail && <p>{c.contactEmail}</p>}
@@ -73,7 +74,7 @@ function PrintablePlan() {
             <thead><tr className="border-b border-neutral-300 text-xs text-neutral-500"><th className="py-1.5 font-medium">Item</th><th className="py-1.5 text-right font-medium">Qty</th><th className="py-1.5 text-right font-medium">Price each</th><th className="py-1.5 text-right font-medium">Amount</th></tr></thead>
             <tbody>
               {plan.lineItems.map((l, i) => (
-                <tr key={i} className="border-b border-neutral-100"><td className="py-1.5">{l.label}</td><td className="py-1.5 text-right">{l.qty}{l.unit && ` ${l.unit}`}</td><td className="py-1.5 text-right">{rupees(l.unitPricePaise)}</td><td className="py-1.5 text-right">{rupees(l.qty * l.unitPricePaise)}</td></tr>
+                <tr key={i} className="border-b border-neutral-100"><td className="py-1.5">{l.label}</td><td className="py-1.5 text-right">{l.qty}{l.unit && ` ${l.unit}`}</td><td className="py-1.5 text-right">{l.listPricePaise !== null && l.listPricePaise > l.unitPricePaise && <span className="mr-1 text-xs text-neutral-400 line-through">{rupees(l.listPricePaise)}</span>}{rupees(l.unitPricePaise)}</td><td className="py-1.5 text-right">{rupees(l.qty * l.unitPricePaise)}</td></tr>
               ))}
             </tbody>
             <tfoot className="text-right">

@@ -12,7 +12,7 @@ export const SITE_CONFIG = {
 
   // ---- Shown on the privacy policy (/privacy). [TO SET] by the owner. ----
   // Registered business name, e.g. "Rama Cares Private Limited". Empty = "Rama Cares".
-  legalName: "",
+  legalName: "TRICON CODE PRIVATE LIMITED",
   // Business address for privacy requests and complaints.
   address: "",
   // Grievance officer under India's DPDP Act: who handles privacy requests and complaints.

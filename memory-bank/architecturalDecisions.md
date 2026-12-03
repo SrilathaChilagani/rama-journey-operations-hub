@@ -346,3 +346,21 @@
 - **Consequences:** Stored service/shift ids are filtered on read, so removing one never breaks the
   console — but don't reuse ids. No WhatsApp message to family when a plan is sent (would need a new
   approved template); staff share the printable PDF.
+
+## ADR-024: Price list and negotiated prices on quotes
+- **Date:** 2026-12-03 (Claude Code)
+- **Status:** Accepted (extends ADR-023)
+- **Context:** Owner will publish standard prices, but the customer-care person may settle a
+  different price with the family; all of it must be captured.
+- **Decision:** Migration 012: `price_list` (name, unit, price in paise, service line, show on
+  website, active, sort, note) + `price_list_history` (old → new, who, when) — admins edit
+  (`/prices`), any staff read; `listPublicPrices` (no auth, public fields only) feeds the service
+  pages. Quote lines carry `priceItemId` + `listPricePaise` (the standard price at the time) beside
+  the agreed `unitPricePaise`; `care_plans.price_note` (internal) records who agreed and why.
+  `priceChanges()` computes list vs agreed totals; `planMissing()` requires the note whenever a
+  line differs from the list or there's a discount, so a negotiated quote can't be sent/accepted
+  without it. Each negotiation round can be a new plan version. The family sees the agreed price
+  (with the list price struck through when lower) — never the internal note (stripped in
+  `familyView`). Service pages restyled to the homepage's `patient-home` tokens.
+- **Consequences:** Changing a list price never changes existing quotes. No approval workflow for
+  large discounts yet (could add an admin-approval threshold later).

@@ -10,14 +10,14 @@ import { query } from "./db";
 type Row = {
   id: string; patient_id: string; version: number; status: CarePlan["status"]; goals: string; routine: string; shift_pattern: string;
   services: string[]; red_flags: string; start_on: string | null; package: string; line_items: unknown; discount_paise: string | number;
-  gst_percent: number; subtotal_paise: string | number; total_paise: string | number; valid_until: string | null; notes: string;
+  gst_percent: number; subtotal_paise: string | number; total_paise: string | number; valid_until: string | null; notes: string; price_note: string;
   sent_at: Date | string | null; accepted_at: Date | string | null; accepted_by: string | null; accepted_method: AcceptMethod | null;
   declined_reason: string; created_by: string | null; created_at: Date | string; updated_at: Date | string;
 };
 const iso = (v: Date | string | null) => (v == null ? null : new Date(v).toISOString());
 const SELECT = `select c.id, c.patient_id, c.version, c.status, c.goals, c.routine, c.shift_pattern, c.services, c.red_flags,
   c.start_on::text as start_on, c.package, c.line_items, c.discount_paise, c.gst_percent, c.subtotal_paise, c.total_paise,
-  c.valid_until::text as valid_until, c.notes, c.sent_at, c.accepted_at, c.accepted_by, c.accepted_method, c.declined_reason,
+  c.valid_until::text as valid_until, c.notes, c.price_note, c.sent_at, c.accepted_at, c.accepted_by, c.accepted_method, c.declined_reason,
   u.name as created_by, c.created_at, c.updated_at
   from care_plans c left join staff_users u on u.id = c.created_by`;
 
@@ -26,7 +26,7 @@ function toPlan(r: Row): CarePlan {
   const fields = planFieldsSchema.parse({
     goals: r.goals, routine: r.routine, shiftPattern: (SHIFT_PATTERNS as readonly string[]).includes(r.shift_pattern) ? r.shift_pattern : "",
     services: (r.services ?? []).filter((x) => (PLAN_SERVICE_IDS as readonly string[]).includes(x)), redFlags: r.red_flags, startOn: r.start_on,
-    package: r.package, lineItems: r.line_items, discountPaise: Number(r.discount_paise), gstPercent: r.gst_percent, validUntil: r.valid_until, notes: r.notes,
+    package: r.package, lineItems: r.line_items, discountPaise: Number(r.discount_paise), gstPercent: r.gst_percent, validUntil: r.valid_until, notes: r.notes, priceNote: r.price_note ?? "",
   });
   return {
     ...fields, id: r.id, patientId: r.patient_id, version: r.version, status: r.status,
@@ -59,22 +59,22 @@ export async function savePlan(actor: Staff, patientId: string, raw: PlanFields)
   const f = planFieldsSchema.parse(raw);
   const t = quoteTotals(f.lineItems, f.discountPaise, f.gstPercent);
   const values = [f.goals, f.routine, f.shiftPattern, JSON.stringify(f.services), f.redFlags, f.startOn, f.package,
-    JSON.stringify(f.lineItems), t.discount, f.gstPercent, t.subtotal, t.total, f.validUntil, f.notes];
+    JSON.stringify(f.lineItems), t.discount, f.gstPercent, t.subtotal, t.total, f.validUntil, f.notes, f.priceNote];
   const [open] = await query<{ id: string }>(`select id from care_plans where patient_id = $1 and status in ('draft', 'sent')`, [patientId]);
   if (open) {
     await auditedQuery(
       `update care_plans set goals = $2, routine = $3, shift_pattern = $4, services = $5::jsonb, red_flags = $6, start_on = $7::date,
               package = $8, line_items = $9::jsonb, discount_paise = $10, gst_percent = $11, subtotal_paise = $12, total_paise = $13,
-              valid_until = $14::date, notes = $15, status = 'draft', sent_at = null, updated_at = now()
+              valid_until = $14::date, notes = $15, price_note = $16, status = 'draft', sent_at = null, updated_at = now()
         where id = $1 returning id`, [open.id, ...values],
       { actor, action: "care_plan.saved", targetType: "care_plan", details: { fields: ["care_plan"] } });
     return { id: open.id };
   }
   const [row] = await auditedQuery<{ id: string }>(
     `insert into care_plans (patient_id, version, goals, routine, shift_pattern, services, red_flags, start_on, package, line_items,
-            discount_paise, gst_percent, subtotal_paise, total_paise, valid_until, notes, created_by)
+            discount_paise, gst_percent, subtotal_paise, total_paise, valid_until, notes, price_note, created_by)
      values ($1, (select coalesce(max(version), 0) + 1 from care_plans where patient_id = $1), $2, $3, $4, $5::jsonb, $6, $7::date, $8,
-             $9::jsonb, $10, $11, $12, $13, $14::date, $15, $16) returning id`, [patientId, ...values, actor.id],
+             $9::jsonb, $10, $11, $12, $13, $14::date, $15, $16, $17) returning id`, [patientId, ...values, actor.id],
     { actor, action: "care_plan.saved", targetType: "care_plan", details: { fields: ["care_plan"] } });
   return { id: row!.id };
 }

@@ -19,7 +19,7 @@ export const Route = createFileRoute("/privacy")({
 });
 
 const c = SITE_CONFIG;
-const business = c.legalName || "Rama Cares";
+const business = c.legalName ? `Rama Cares (a service of ${c.legalName})` : "Rama Cares";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (

@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AppShell, Badge, Card, btnCls, head, inputCls } from "@/components/rc/AppShell";
 import { JOURNEY, REASSIGN_REASONS, TIERS, advanceBlockReason, availableCaregivers, canAssignCaregiver, careClosed, needsCaregiver, type ReassignReason, type Tier } from "@/lib/care-rules";
 import { addFamilyContact, addPatient, savePatientIntake, advancePatient, assignCaregiver, logNurseVisit, removeFamilyContact, setPatientTier, updatePatient } from "@/lib/api/console";
 import { SERVICE_LINES } from "@/lib/enquiry";
 import { acceptCarePlan, declineCarePlan, reviseCarePlan, saveCarePlan, sendCarePlan } from "@/lib/api/care-plans";
-import { ACCEPT_METHODS, GST_RATES, LINE_PRESETS, PACKAGES, PLAN_SERVICES, SHIFT_PATTERNS, planMissing, quoteTotals, rupees, serviceLabel, toPaise, type AcceptMethod, type CarePlan, type LineItem, type PackageKey, type PlanFields } from "@/lib/care-plan";
+import { getPriceList } from "@/lib/api/price-list";
+import { ACCEPT_METHODS, GST_RATES, LINE_PRESETS, PACKAGES, PLAN_SERVICES, SHIFT_PATTERNS, planMissing, priceChanges, quoteTotals, rupees, serviceLabel, toPaise, type AcceptMethod, type CarePlan, type LineItem, type PackageKey, type PlanFields, type PriceItem } from "@/lib/care-plan";
 import { blankIntake, familyAccessBlockReason, intakeMissing, type Intake } from "@/lib/intake";
 import { type Patient, fmt, run, useStore } from "@/lib/store";
 
@@ -339,7 +340,7 @@ function IntakeSection({ p }: { p: Patient }) {
 
 const PLAN_TONE = { draft: "muted", sent: "amber", accepted: "green", declined: "red", superseded: "muted" } as const;
 const PLAN_STATUS = { draft: "Draft", sent: "With the family", accepted: "Accepted", declined: "Declined", superseded: "Superseded" } as const;
-const BLANK_PLAN: PlanFields = { goals: "", routine: "", shiftPattern: "", services: ["nurse_visits", "daily_report"], redFlags: "", startOn: null, package: "monthly", lineItems: [], discountPaise: 0, gstPercent: 0, validUntil: null, notes: "" };
+const BLANK_PLAN: PlanFields = { goals: "", routine: "", shiftPattern: "", services: ["nurse_visits", "daily_report"], redFlags: "", startOn: null, package: "monthly", lineItems: [], discountPaise: 0, gstPercent: 0, validUntil: null, notes: "", priceNote: "" };
 
 // Journey step 3: the written care plan and quote the family accepts before matching starts.
 function CarePlanSection({ p }: { p: Patient }) {
@@ -372,6 +373,7 @@ function CarePlanSection({ p }: { p: Patient }) {
         <div className="mt-2 text-sm">
           {current.goals && <p><span className="text-xs text-muted-foreground">Goals: </span>{current.goals}</p>}
           <p className="text-xs text-muted-foreground">{[current.shiftPattern, PACKAGES[current.package], current.startOn && `starts ${fmt(current.startOn)}`, current.services.length > 0 && current.services.map(serviceLabel).join(", ")].filter(Boolean).join(" · ")}</p>
+          {(() => { const pc = priceChanges(current.lineItems, current.discountPaise); return pc.negotiated ? <p className="mt-1 text-xs">Price: list {rupees(pc.listTotal)} → agreed {rupees(pc.agreedTotal)}{pc.saving > 0 && ` (saving ${rupees(pc.saving)})`}{current.priceNote && <span className="text-muted-foreground"> · why: {current.priceNote}</span>}</p> : null; })()}
           {current.status === "accepted" && <p className="mt-1 text-xs">Accepted by {current.acceptedBy} {current.acceptedMethod && `(${ACCEPT_METHODS[current.acceptedMethod].toLowerCase()})`} on {fmt(current.acceptedAt!)}</p>}
           {current.status === "declined" && <p className="mt-1 text-xs">Declined{current.declinedReason && `: ${current.declinedReason}`}</p>}
           {open && missing.length > 0 && <p className="mt-1 text-xs text-muted-foreground">Still needed before sending: {missing.join(", ")}.</p>}
@@ -430,19 +432,30 @@ function DeclineForm({ plan, onDone }: { plan: CarePlan; onDone: () => void }) {
   );
 }
 
-type LineDraft = { label: string; qty: string; unit: string; price: string };
-const toDraft = (l: LineItem): LineDraft => ({ label: l.label, qty: String(l.qty), unit: l.unit, price: l.unitPricePaise ? String(l.unitPricePaise / 100) : "" });
+type LineDraft = { label: string; qty: string; unit: string; price: string; priceItemId: string | null; listPricePaise: number | null };
+const toDraft = (l: LineItem): LineDraft => ({ label: l.label, qty: String(l.qty), unit: l.unit, price: l.unitPricePaise ? String(l.unitPricePaise / 100) : "", priceItemId: l.priceItemId, listPricePaise: l.listPricePaise });
+const BLANK_LINE: LineDraft = { label: "", qty: "1", unit: "", price: "", priceItemId: null, listPricePaise: null };
 
 function PlanEditor({ p, plan, onDone }: { p: Patient; plan: CarePlan | null; onDone: () => void }) {
   const base: PlanFields = plan ?? { ...BLANK_PLAN, goals: p.intake?.conditions ? `Support recovery and daily living with: ${p.intake.conditions}` : "" };
   const [f, setF] = useState<PlanFields>(base);
-  const [lines, setLines] = useState<LineDraft[]>(base.lineItems.length ? base.lineItems.map(toDraft) : [{ label: "", qty: "1", unit: "", price: "" }]);
+  const [lines, setLines] = useState<LineDraft[]>(base.lineItems.length ? base.lineItems.map(toDraft) : [BLANK_LINE]);
+  const [prices, setPrices] = useState<PriceItem[]>([]);
+  useEffect(() => { getPriceList().then((all) => setPrices(all.filter((x) => x.active)), () => setPrices([])); }, []);
+  const ordered = [...prices].sort((a, b) => Number(b.serviceLine === p.serviceLine) - Number(a.serviceLine === p.serviceLine) || a.sort - b.sort);
+  const addFromList = (itemId: string) => {
+    const it = prices.find((x) => x.id === itemId);
+    if (!it) return;
+    const line: LineDraft = { label: it.name, qty: "1", unit: it.unit, price: String(it.pricePaise / 100), priceItemId: it.id, listPricePaise: it.pricePaise };
+    setLines([...lines.filter((l) => l.label.trim() || l.price), line]);
+  };
   const [discount, setDiscount] = useState(base.discountPaise ? String(base.discountPaise / 100) : "");
   const set = <K extends keyof PlanFields>(k: K, v: PlanFields[K]) => setF({ ...f, [k]: v });
-  const parsed = lines.filter((l) => l.label.trim() || l.price).map((l) => ({ label: l.label.trim(), qty: Math.max(1, parseInt(l.qty, 10) || 1), unit: l.unit.trim(), unitPricePaise: toPaise(l.price) }));
+  const parsed = lines.filter((l) => l.label.trim() || l.price).map((l) => ({ label: l.label.trim(), qty: Math.max(1, parseInt(l.qty, 10) || 1), unit: l.unit.trim(), unitPricePaise: toPaise(l.price), priceItemId: l.priceItemId, listPricePaise: l.listPricePaise }));
   const badPrice = parsed.some((l) => l.unitPricePaise === null || !l.label) || toPaise(discount) === null;
   const items = parsed.filter((l): l is LineItem => l.unitPricePaise !== null);
   const totals = quoteTotals(items, toPaise(discount) ?? 0, f.gstPercent);
+  const pc = priceChanges(items, toPaise(discount) ?? 0);
   const setLine = (i: number, patch: Partial<LineDraft>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
   const save = async () => {
     const ok = await run(() => saveCarePlan({ data: { patientId: p.id, plan: { ...f, lineItems: items, discountPaise: toPaise(discount) ?? 0 } } }));
@@ -490,9 +503,19 @@ function PlanEditor({ p, plan, onDone }: { p: Patient; plan: CarePlan | null; on
               <label className="text-xs text-muted-foreground">Unit<input className={inputCls} value={l.unit} placeholder="shifts" onChange={(e) => setLine(i, { unit: e.target.value })} /></label>
               <label className="text-xs text-muted-foreground">Price each (₹)<input inputMode="decimal" className={inputCls} value={l.price} placeholder="0" onChange={(e) => setLine(i, { price: e.target.value })} /></label>
               <button className="pb-2 text-xs text-muted-foreground underline" aria-label={`Remove line ${i + 1}`} onClick={() => setLines(lines.filter((_, j) => j !== i))}>Remove</button>
+              {l.listPricePaise !== null && (() => { const agreed = toPaise(l.price); const diff = agreed !== null && agreed !== l.listPricePaise; return <p className={`col-span-5 -mt-1 text-[11px] ${diff ? "text-amber-700" : "text-muted-foreground"}`}>Price list: {rupees(l.listPricePaise)}{diff && agreed !== null && ` → agreed ${rupees(agreed)} (${agreed < l.listPricePaise ? "−" : "+"}${rupees(Math.abs(agreed - l.listPricePaise))} each)`}</p>; })()}
             </div>
           ))}
-          <button className="text-xs text-primary underline" onClick={() => setLines([...lines, { label: "", qty: "1", unit: "", price: "" }])}>+ Add line</button>
+          <div className="flex flex-wrap items-center gap-3">
+            {ordered.length > 0 && (
+              <select aria-label="Add from price list" className={`${inputCls} max-w-xs`} value="" onChange={(e) => addFromList(e.target.value)}>
+                <option value="">+ Add from price list…</option>
+                {ordered.map((x) => <option key={x.id} value={x.id}>{x.name} — {rupees(x.pricePaise)}{x.unit && ` / ${x.unit}`}{x.serviceLine && x.serviceLine !== p.serviceLine ? ` (${x.serviceLine})` : ""}</option>)}
+              </select>
+            )}
+            <button className="text-xs text-primary underline" onClick={() => setLines([...lines, BLANK_LINE])}>+ Add custom line</button>
+            {ordered.length === 0 && <span className="text-xs text-muted-foreground">No price list yet — an admin can add standard prices on the Price list page.</span>}
+          </div>
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           <label className="text-xs text-muted-foreground">Discount (₹)<input inputMode="decimal" className={inputCls} value={discount} placeholder="0" onChange={(e) => setDiscount(e.target.value)} /></label>
@@ -508,6 +531,14 @@ function PlanEditor({ p, plan, onDone }: { p: Patient; plan: CarePlan | null; on
           {f.gstPercent > 0 && <><dt className="text-muted-foreground">GST {f.gstPercent}%</dt><dd className="text-right">{rupees(totals.gst)}</dd></>}
           <dt className="font-medium">Total</dt><dd className="text-right font-medium">{rupees(totals.total)}</dd>
         </dl>
+        {pc.negotiated && (
+          <div className="mt-3 rounded-md border border-amber-300 bg-amber-50 p-3 dark:bg-amber-950/30">
+            <p className="text-xs font-medium">Negotiated price: list {rupees(pc.listTotal)} → agreed {rupees(pc.agreedTotal)}{pc.saving > 0 ? ` · saving ${rupees(pc.saving)} (${Math.round((pc.saving / Math.max(1, pc.listTotal)) * 100)}%)` : pc.saving < 0 ? ` · ${rupees(-pc.saving)} above list` : ""}</p>
+            <label className="mt-2 block text-xs text-muted-foreground">Why the price differs — who agreed and what was discussed * (internal, not shown to the family)
+              <textarea rows={2} maxLength={1000} className={`${inputCls} resize-y`} value={f.priceNote} onChange={(e) => set("priceNote", e.target.value)} placeholder="e.g. Agreed with the son (Kiran) on the call 3 Dec: 10% off for a 3-month commitment, approved by Pavan" />
+            </label>
+          </div>
+        )}
       </div>
       <div className="grid gap-3 md:grid-cols-2">{area("notes", "Notes for the family", "e.g. Price is for 30 days; extra days charged per shift. Equipment delivered the day before.")}</div>
       {badPrice && <p className="text-xs text-destructive">Check the quote: every line needs a description and a valid price (numbers only, e.g. 1500 or 1500.50).</p>}

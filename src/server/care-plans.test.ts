@@ -8,17 +8,20 @@ import type { PlanFields } from "@/lib/care-plan";
 
 const state = vi.hoisted(() => ({ db: null as PGlite | null }));
 vi.mock("./db", () => ({ query: async (sql: string, params: unknown[] = []) => (await state.db!.query<Record<string, unknown>>(sql, params)).rows }));
+const who = vi.hoisted(() => ({ role: "admin" as "admin" | "staff" }));
+vi.mock("./auth", () => ({ requireStaff: async () => ({ id: "66666666-6666-4666-8666-666666666666", name: "Test Care Manager", email: "cm@example.test", role: who.role }) }));
 const ADMIN = "66666666-6666-4666-8666-666666666666";
 const staff: Staff = { id: ADMIN, name: "Test Care Manager", email: "cm@example.test", role: "admin" };
 
 import { acceptPlan, declinePlan, listPlanRows, revisePlan, savePlan, sendPlan } from "./care-plans";
-import { quoteTotals, toPaise, rupees, planMissing } from "@/lib/care-plan";
+import { quoteTotals, toPaise, rupees, planMissing, priceChanges } from "@/lib/care-plan";
+import { listPrices, listPublicPrices, savePrice } from "./price-list";
 
 const sql = async (t: string, p: unknown[] = []) => (await state.db!.query<Record<string, unknown>>(t, p)).rows;
 const PLAN: PlanFields = {
   goals: "Safe recovery", routine: "", shiftPattern: "24-hour live-in", services: ["personal_care", "medicines"], redFlags: "",
-  startOn: "2026-12-10", package: "30_day", validUntil: "2026-12-20", notes: "Includes weekends",
-  lineItems: [{ label: "Caregiver — 24-hour live-in", qty: 30, unit: "days", unitPricePaise: 200000 }, { label: "Nurse supervision visit", qty: 4, unit: "visits", unitPricePaise: 75050 }],
+  startOn: "2026-12-10", package: "30_day", validUntil: "2026-12-20", notes: "Includes weekends", priceNote: "Agreed with son: ₹1,000 off",
+  lineItems: [{ label: "Caregiver — 24-hour live-in", qty: 30, unit: "days", unitPricePaise: 200000, priceItemId: null, listPricePaise: null }, { label: "Nurse supervision visit", qty: 4, unit: "visits", unitPricePaise: 75050, priceItemId: null, listPricePaise: null }],
   discountPaise: 100000, gstPercent: 5,
 };
 let pid = "";
@@ -42,7 +45,16 @@ describe("quote maths", () => {
     expect(toPaise("")).toBe(0);
     expect(toPaise("12.345")).toBeNull();
     expect(rupees(150050)).toBe("₹1,500.50");
-    expect(planMissing({ ...PLAN, goals: "", lineItems: [] })).toEqual(["care goals", "at least one quote line"]);
+    expect(planMissing({ ...PLAN, goals: "", lineItems: [], discountPaise: 0 })).toEqual(["care goals", "at least one quote line"]);
+  });
+  it("a price below or above the list, or a discount, needs a reason before sending", () => {
+    const lines = [{ label: "Caregiver — 12-hour shift", qty: 30, unit: "shifts", unitPricePaise: 135000, priceItemId: null, listPricePaise: 150000 }];
+    const pc = priceChanges(lines, 0);
+    expect(pc).toMatchObject({ listTotal: 4500000, agreedTotal: 4050000, saving: 450000, negotiated: true });
+    expect(pc.changed).toEqual([{ label: "Caregiver — 12-hour shift", list: 150000, agreed: 135000, qty: 30 }]);
+    expect(planMissing({ ...PLAN, lineItems: lines, discountPaise: 0, priceNote: "" })).toEqual(["why the price differs from the price list"]);
+    expect(planMissing({ ...PLAN, lineItems: lines, discountPaise: 0, priceNote: "Agreed with Kiran for 3 months" })).toEqual([]);
+    expect(priceChanges([{ ...lines[0]!, unitPricePaise: 150000 }], 0).negotiated).toBe(false); // at list price: no reason needed
   });
 });
 
@@ -89,5 +101,35 @@ describe("care plan lifecycle", () => {
     await expect(savePlan(staff, early, PLAN)).rejects.toThrow(/home assessment/);
     await sql("update patients set journey_step = 8 where id = $1", [pid]);
     await expect(revisePlan(staff, pid)).rejects.toThrow(/closed/);
+  });
+});
+
+describe("price list", () => {
+  it("admins add and change prices; every change is kept; staff can read but not change", async () => {
+    const { id } = await savePrice({ name: "Caregiver — 12-hour shift", unit: "shift", pricePaise: 150000, serviceLine: "Elderly care", showOnWebsite: true, active: true, sort: 1, note: "Minimum 7 days" });
+    await savePrice({ id, name: "Caregiver — 12-hour shift", unit: "shift", pricePaise: 160000, serviceLine: "Elderly care", showOnWebsite: true, active: true, sort: 1, note: "Minimum 7 days" });
+    await savePrice({ name: "Internal rate", unit: "", pricePaise: 1, serviceLine: null, showOnWebsite: false, active: true, sort: 2, note: "" });
+    const all = await listPrices();
+    const shift = all.find((p) => p.id === id)!;
+    expect(shift.pricePaise).toBe(160000);
+    // Same-millisecond rows can tie in PGlite, so compare as a set.
+    expect(shift.history.map((h) => `${h.oldPaise}→${h.newPaise} by ${h.by}`).sort()).toEqual(["150000→160000 by Test Care Manager", "null→150000 by Test Care Manager"]);
+    expect(await listPublicPrices()).toEqual([{ name: "Caregiver — 12-hour shift", unit: "shift", pricePaise: 160000, serviceLine: "Elderly care", note: "Minimum 7 days" }]);
+    who.role = "staff";
+    await expect(savePrice({ name: "X", unit: "", pricePaise: 1, serviceLine: null, showOnWebsite: false, active: true, sort: 0, note: "" })).rejects.toThrow(/Only admins/);
+    expect((await listPrices()).length).toBe(2);
+    who.role = "admin";
+  });
+  it("a quote line keeps the list price it was made with, and the reason is saved", async () => {
+    const p2 = String((await sql(`insert into patients (name, age, condition, guardian_name, guardian_phone, service_line, journey_step, tier) values ('Test Negotiated', 75, '', 'G', '9', 'Elderly care', 3, 'T1') returning id`))[0]!["id"]);
+    const line = { label: "Caregiver — 12-hour shift", qty: 30, unit: "shift", unitPricePaise: 140000, priceItemId: null, listPricePaise: 160000 };
+    const { id } = await savePlan(staff, p2, { ...PLAN, lineItems: [line], discountPaise: 0, gstPercent: 0, priceNote: "" });
+    await expect(sendPlan(staff, id)).rejects.toThrow(/why the price differs/);
+    await savePlan(staff, p2, { ...PLAN, lineItems: [line], discountPaise: 0, gstPercent: 0, priceNote: "Agreed with the daughter on the call; 3-month commitment" });
+    await sendPlan(staff, id);
+    const [saved] = await listPlanRows(p2);
+    expect(saved!.lineItems[0]).toMatchObject({ unitPricePaise: 140000, listPricePaise: 160000 });
+    expect(saved!.priceNote).toMatch(/3-month/);
+    expect(saved!.totalPaise).toBe(4200000);
   });
 });

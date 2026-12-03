@@ -42,7 +42,11 @@ export const lineItemSchema = z.object({
   label: z.string().trim().min(1, "Describe each line").max(120),
   qty: z.number().int().min(1).max(1000),
   unit: z.string().trim().max(30).default(""), // e.g. "shifts", "visits", "months"
-  unitPricePaise: z.number().int().min(0).max(100_000_000), // up to ₹10 lakh per unit
+  unitPricePaise: z.number().int().min(0).max(100_000_000), // agreed price, up to ₹10 lakh per unit
+  // Where the line came from on the price list, and the standard price at the time — so a
+  // negotiated price is always visible against the list price.
+  priceItemId: z.string().uuid().nullable().default(null),
+  listPricePaise: z.number().int().min(0).max(100_000_000).nullable().default(null),
 });
 export type LineItem = z.infer<typeof lineItemSchema>;
 
@@ -59,6 +63,8 @@ export const planFieldsSchema = z.object({
   gstPercent: z.union([z.literal(0), z.literal(5), z.literal(12), z.literal(18)]).default(0),
   validUntil: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null),
   notes: z.string().trim().max(2000).default(""),
+  /** Internal: why the agreed price differs from the list (who agreed, what was traded). Not shown to the family. */
+  priceNote: z.string().trim().max(1000).default(""),
 });
 export type PlanFields = z.infer<typeof planFieldsSchema>;
 
@@ -78,9 +84,21 @@ export function quoteTotals(lines: Pick<LineItem, "qty" | "unitPricePaise">[], d
   return { subtotal, discount, taxable, gst, total: taxable + gst };
 }
 
+/** Lines where the agreed price differs from the price list, plus list vs agreed totals (paise). */
+export function priceChanges(lines: LineItem[], discountPaise: number) {
+  const changed = lines.filter((l) => l.listPricePaise !== null && l.listPricePaise !== l.unitPricePaise)
+    .map((l) => ({ label: l.label, list: l.listPricePaise!, agreed: l.unitPricePaise, qty: l.qty }));
+  const listTotal = lines.reduce((sum, l) => sum + l.qty * (l.listPricePaise ?? l.unitPricePaise), 0);
+  const agreedBeforeDiscount = lines.reduce((sum, l) => sum + l.qty * l.unitPricePaise, 0);
+  const agreedTotal = agreedBeforeDiscount - Math.min(Math.max(0, discountPaise), agreedBeforeDiscount);
+  return { changed, listTotal, agreedTotal, saving: listTotal - agreedTotal, negotiated: changed.length > 0 || discountPaise > 0 };
+}
+
 /** What still stops a plan being sent or accepted (empty = ready). */
-export function planMissing(p: Pick<PlanFields, "goals" | "shiftPattern" | "services" | "lineItems" | "startOn">): string[] {
+export function planMissing(p: Pick<PlanFields, "goals" | "shiftPattern" | "services" | "lineItems" | "startOn"> & Partial<Pick<PlanFields, "discountPaise" | "priceNote">>): string[] {
+  const negotiated = priceChanges(p.lineItems, p.discountPaise ?? 0).negotiated;
   return [
+    negotiated && !(p.priceNote ?? "").trim() && "why the price differs from the price list",
     !p.goals.trim() && "care goals",
     !p.shiftPattern && "shift pattern",
     p.services.length === 0 && "what's included",
@@ -97,3 +115,9 @@ export function toPaise(input: string): number | null {
   if (!/^\d+(\.\d{1,2})?$/.test(clean)) return clean === "" ? 0 : null;
   return Math.round(Number(clean) * 100);
 }
+
+export type PriceItem = {
+  id: string; name: string; unit: string; pricePaise: number; serviceLine: string | null;
+  showOnWebsite: boolean; active: boolean; sort: number; note: string; updatedAt: string;
+  history: { oldPaise: number | null; newPaise: number; by: string | null; at: string }[];
+};

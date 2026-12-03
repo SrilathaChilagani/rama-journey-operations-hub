@@ -19,6 +19,7 @@ import { Route as IncidentsRouteImport } from './routes/incidents'
 import { Route as NotesRouteImport } from './routes/notes'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as PatientsRouteImport } from './routes/patients'
+import { Route as PricesRouteImport } from './routes/prices'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ShiftsRouteImport } from './routes/shifts'
 import { Route as SopAssistantRouteImport } from './routes/sop-assistant'
@@ -78,6 +79,11 @@ const PatientsRoute = PatientsRouteImport.update({
   path: '/patients',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PricesRoute = PricesRouteImport.update({
+  id: '/prices',
+  path: '/prices',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -130,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/notes': typeof NotesRoute
   '/notifications': typeof NotificationsRoute
   '/patients': typeof PatientsRoute
+  '/prices': typeof PricesRoute
   '/privacy': typeof PrivacyRoute
   '/shifts': typeof ShiftsRoute
   '/sop-assistant': typeof SopAssistantRoute
@@ -150,6 +157,7 @@ export interface FileRoutesByTo {
   '/notes': typeof NotesRoute
   '/notifications': typeof NotificationsRoute
   '/patients': typeof PatientsRoute
+  '/prices': typeof PricesRoute
   '/privacy': typeof PrivacyRoute
   '/shifts': typeof ShiftsRoute
   '/sop-assistant': typeof SopAssistantRoute
@@ -171,6 +179,7 @@ export interface FileRoutesById {
   '/notes': typeof NotesRoute
   '/notifications': typeof NotificationsRoute
   '/patients': typeof PatientsRoute
+  '/prices': typeof PricesRoute
   '/privacy': typeof PrivacyRoute
   '/shifts': typeof ShiftsRoute
   '/sop-assistant': typeof SopAssistantRoute
@@ -193,6 +202,7 @@ export interface FileRouteTypes {
     | '/notes'
     | '/notifications'
     | '/patients'
+    | '/prices'
     | '/privacy'
     | '/shifts'
     | '/sop-assistant'
@@ -213,6 +223,7 @@ export interface FileRouteTypes {
     | '/notes'
     | '/notifications'
     | '/patients'
+    | '/prices'
     | '/privacy'
     | '/shifts'
     | '/sop-assistant'
@@ -233,6 +244,7 @@ export interface FileRouteTypes {
     | '/notes'
     | '/notifications'
     | '/patients'
+    | '/prices'
     | '/privacy'
     | '/shifts'
     | '/sop-assistant'
@@ -254,6 +266,7 @@ export interface RootRouteChildren {
   NotesRoute: typeof NotesRoute
   NotificationsRoute: typeof NotificationsRoute
   PatientsRoute: typeof PatientsRoute
+  PricesRoute: typeof PricesRoute
   PrivacyRoute: typeof PrivacyRoute
   ShiftsRoute: typeof ShiftsRoute
   SopAssistantRoute: typeof SopAssistantRoute
@@ -336,6 +349,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PatientsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/prices': {
+      id: '/prices'
+      path: '/prices'
+      fullPath: '/prices'
+      preLoaderRoute: typeof PricesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -406,6 +426,7 @@ const rootRouteChildren: RootRouteChildren = {
   NotesRoute: NotesRoute,
   NotificationsRoute: NotificationsRoute,
   PatientsRoute: PatientsRoute,
+  PricesRoute: PricesRoute,
   PrivacyRoute: PrivacyRoute,
   ShiftsRoute: ShiftsRoute,
   SopAssistantRoute: SopAssistantRoute,

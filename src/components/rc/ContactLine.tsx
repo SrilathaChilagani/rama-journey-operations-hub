@@ -11,6 +11,7 @@ export function ContactLine({ className = "" }: { className?: string }) {
       {c.contactName && <span>Contact: {c.contactName}</span>}
       {c.contactPhone && <a href={tel(c.contactPhone)} className="inline-block py-2 hover:text-primary">Call {c.contactPhone}</a>}
       {c.contactEmail && <a href={`mailto:${c.contactEmail}`} className="inline-block py-2 hover:text-primary">{c.contactEmail}</a>}
+      {c.legalName && <span className="w-full">Rama Cares is a service of {c.legalName}.</span>}
     </p>
   );
 }

@@ -107,7 +107,8 @@ export const familyView = createServerFn({ method: "GET" })
       concerns: concerns.map((k) => ({ id: k.id, text: k.text, at: iso(k.received_at)!, acknowledgedAt: iso(k.acknowledged_at), resolvedAt: iso(k.resolved_at), raisedBy: k.raised_by })),
       prefs: prefs ?? { daily: true, incidents: true },
       // The plan the family can see: the one sent to them, else the accepted one. Drafts stay internal.
-      carePlan: plans.find((c) => c.status === "sent") ?? plans.find((c) => c.status === "accepted") ?? null,
+      // Internal fields (why the price was negotiated, which staff wrote it) never go to the family.
+      carePlan: (() => { const c = plans.find((x) => x.status === "sent") ?? plans.find((x) => x.status === "accepted"); return c ? { ...c, priceNote: "", createdBy: null } : null; })(),
     };
   });
 
