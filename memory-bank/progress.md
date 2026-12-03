@@ -169,8 +169,8 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 - Site colours matched to the Rama Cares logo — deep teal + warm orange (Lovable, `7343a31`, `src/styles.css` only).
 - Pulled Lovable `4d07f27`…`dfb43a9`: SOP assistant → Claude directly (ADR-018), patient intake before
   family access (ADR-019, migration 008), logo + favicon, booking age-field alignment. 116 tests pass
-  ×3, typecheck + build clean; live on ramacares.in. **Not active yet:** migration 008 not applied
-  (owner to approve), `ANTHROPIC_API_KEY` empty locally and absent in Vercel (placeholder added).
+  ×3, typecheck + build clean; live on ramacares.in. Migration 008 **applied** 2026-12-03 (intake +
+  intake_completed_at columns confirmed; 0 patients so far). Still pending: `ANTHROPIC_API_KEY` empty locally and absent in Vercel (placeholder added).
 
 ## 🐞 Known Issues / Limitations
 - SOP assistant needs ANTHROPIC_API_KEY on Vercel and a real signed-in verification;
@@ -255,4 +255,5 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 | 2026-12-03 | Publish from Lovable to ramacares.in + walk family flow | Dropped — ramacares.in is served by Vercel from GitHub; Lovable publish cannot update it; family flow needs owner sign-in and SMS | none |
 | 2026-12-03 | Wire SOP assistant to live console for real AI answers | Done in code — switched to Claude directly (ADR-018); owner must add ANTHROPIC_API_KEY in Vercel and redeploy | src/server/sop-assistant.ts |
 | 2026-12-03 | Fix booking form alignment: "Age (optional)" sat lower than "Full name" | Done — hint moved inline, columns aligned, verified at 320/375/1280 px | src/components/rc/AssessmentBooking.tsx |
-| 2026-12-03 | Pull Lovable changes (SOP assistant on Claude, patient intake, logo) | Done — pulled + verified; activation pending: migration 008 approval, Anthropic key | `dfb43a9` |
+| 2026-12-03 | Pull Lovable changes (SOP assistant on Claude, patient intake, logo) | Done — pulled + verified; 008 applied; Anthropic key pending | `dfb43a9` |
+| 2026-12-03 | Apply migration 008 (patient intake) to the Rama Cares database | Done — columns confirmed, console 200 | `db/migrations/008_patient_intake.sql` |
