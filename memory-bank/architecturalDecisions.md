@@ -276,3 +276,16 @@
 - **Date:** 2026-12-03 (Lovable)
 - **Decision:** Migration 008 adds `patients.intake` (jsonb) + `intake_completed_at`. Staff fill an intake on each patient card (address, PIN, conditions, allergies, mobility, emergency contact required; DOB, gender, language, medicines, doctor optional). `addFamilyContact` refuses until required fields are filled. Reads use `to_jsonb(p)` so the console works before 008 is applied; the gate is skipped and saving intake shows "needs migration 008" until then. Audit records `patient.intake_saved` with field name `intake` only.
 - **Activation:** run `bun run db:migrate` against the Rama Cares database.
+
+## ADR-020: SOP assistant on the Anthropic SDK, Claude Opus 5.5, structured outputs
+- **Date:** 2026-12-03 (Claude Code)
+- **Status:** Accepted (refines ADR-018)
+- **Context:** ADR-018 used raw `fetch`, model `claude-sonnet-4-5`, and forced `tool_choice` for JSON.
+  Current models (Opus 5.5, Sonnet 5.5) reject forced tool use with a 400.
+- **Decision:** `@anthropic-ai/sdk` (`client.beta.messages.create`), default model `claude-opus-5-5`
+  (override `ANTHROPIC_MODEL`), `output_config.format` JSON schema instead of forced tools, effort
+  `medium`, `max_tokens` 16000, server-side refusal fallback (`fallbacks: "default"`,
+  `server-side-fallback-2026-07-01`), `maxRetries: 0` (no silent replay), typed SDK errors. Server
+  still validates with `finalizeRecommendation`; privacy safeguards unchanged. Test file runs in the
+  Node environment (`// @vitest-environment node`); `src/test/setup.ts` guards browser stubs.
+- **Consequences:** Opus 5.5 costs $4/$20 per MTok — set `ANTHROPIC_MODEL=claude-sonnet-5-5` to halve it.

@@ -23,6 +23,7 @@
     "shell-quote": ">=1.11.0"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
     "@hookform/resolvers": "^5.2.2",
     "@lovable.dev/ai-gateway": "^0.1.15",
     "@neondatabase/serverless": "^1.2.1",

@@ -42,8 +42,8 @@
 - Owner prefers no yes/no confirmations — proceed and finish.
 
 ## Next Action
-- **2026-12-03:** WhatsApp alerts LIVE (templates approved, delivery confirmed). Next: Anthropic key for
-  SOP assistant; owner's privacy/contact details; WhatsApp chat-button number; Meta business verification.
+- **2026-12-03:** WhatsApp alerts LIVE (templates approved, delivery confirmed). SOP assistant wired (Opus 5.5, SDK)
+  but Anthropic account needs credit → then live test at /sop-assistant; owner's privacy/contact details; WhatsApp chat-button number; Meta business verification.
 - **2026-12-01:** Rama Cares now on its OWN Twilio account (Full). Live SMS sign-in
   CONFIRMED. Old CalDoc subaccount closed. Sandbox skipped — owner has a Facebook
   account now and is registering the real Rama Cares WhatsApp sender via Twilio (self sign-up);

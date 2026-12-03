@@ -169,6 +169,10 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 - Site colours matched to the Rama Cares logo — deep teal + warm orange (Lovable, `7343a31`, `src/styles.css` only).
 - **WhatsApp alerts LIVE (2026-12-03):** Meta approved all 4 templates. Live test enquiry → email
   sent + WhatsApp **delivered** to all 3 staff numbers from the Rama Cares sender. Test rows deleted.
+- **SOP assistant → Anthropic SDK + Claude Opus 5.5 (ADR-020):** structured output replaces forced tool
+  use (400 on current models), refusal fallback on, no auto-retry. 117 tests pass ×3. `ANTHROPIC_API_KEY`
+  in Vercel prod + preview. Live call reached Anthropic but **account has no credit** (400 "credit
+  balance is too low") — owner to add credit, then retest.
 - Pulled Lovable `4d07f27`…`dfb43a9`: SOP assistant → Claude directly (ADR-018), patient intake before
   family access (ADR-019, migration 008), logo + favicon, booking age-field alignment. 116 tests pass
   ×3, typecheck + build clean; live on ramacares.in. Migration 008 **applied** 2026-12-03 (intake +
@@ -180,6 +184,7 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 - Audit history only covers events from 2026-12-01 onward (no historical coverage).
 - Android Chrome full SMS auto-fill needs a custom Verify template ending `@ramacares.in #<code>` (Twilio support approval); keyboard suggestion works now.
 - Twilio console-only settings still to do: low-balance alert / auto-recharge, SMS geo permissions (India + family countries).
+- **SOP assistant blocked by Anthropic billing** — add credit at console.anthropic.com → Plans & Billing.
 - WhatsApp sender limit 250 customers/24 h until Meta business verification is done.
 - No inbound WhatsApp webhook — family replies on WhatsApp aren't seen by the app.
 - Resend API key is send-only (can't list domains) — fine for the app.
@@ -258,3 +263,4 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 | 2026-12-03 | Fix booking form alignment: "Age (optional)" sat lower than "Full name" | Done — hint moved inline, columns aligned, verified at 320/375/1280 px | src/components/rc/AssessmentBooking.tsx |
 | 2026-12-03 | Pull Lovable changes (SOP assistant on Claude, patient intake, logo) | Done — pulled + verified; 008 applied; Anthropic key pending | `dfb43a9` |
 | 2026-12-03 | Apply migration 008 (patient intake) to the Rama Cares database | Done — columns confirmed, console 200 | `db/migrations/008_patient_intake.sql` |
+| 2026-12-03 | Set up SOP assistant with the Anthropic key | Done (code + Vercel key) — awaiting Anthropic credit; then live test | ADR-020, `src/server/sop-assistant.ts` |
