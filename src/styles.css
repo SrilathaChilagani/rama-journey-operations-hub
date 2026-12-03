@@ -83,6 +83,8 @@
 }
 
 :root {
+  --brand-teal: oklch(0.41 0.06 196);
+  --brand-orange: oklch(0.70 0.16 52);
   --radius: 0.75rem;
   --background: oklch(0.972 0.002 196);
   --foreground: oklch(0.3 0.045 196);
@@ -204,7 +206,11 @@
 .home-hero { height: 530px; }
 .home-hero-image { object-position: center; }
 .home-heading { font-size: 34px; font-weight: 500; line-height: 1.2; }
-.home-eyebrow { font-size: 10px; font-weight: 600; text-transform: uppercase; color: var(--primary); }
+.home-eyebrow { font-size: 10px; font-weight: 600; text-transform: uppercase; color: var(--brand-orange); }
+.patient-home button.bg-primary, .patient-home a.bg-primary { background: var(--brand-orange); color: #fff; }
+.patient-home button.bg-primary:hover, .patient-home a.bg-primary:hover { background: oklch(0.64 0.16 48); }
+.patient-home .lucide { color: inherit; }
+.patient-home section svg.lucide:not(button svg) { color: var(--brand-orange); }
 .patient-home section[id] { scroll-margin-top: 20px; }
 .patient-home .booking-mobile-bar { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 .dark .home-hero-copy { color: var(--home-ink); --primary: oklch(0.41 0.06 196); --primary-foreground: oklch(0.995 0.003 175); --muted-foreground: oklch(0.47 0.02 240); }

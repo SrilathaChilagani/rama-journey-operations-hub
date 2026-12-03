@@ -1,3 +1,4 @@
+import { RamaLogo } from "./RamaLogo";
 import { Link } from "@tanstack/react-router";
 import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { clearConsole, dismissError, loadConsole, useConsoleStatus } from "@/lib/store";
@@ -73,7 +74,7 @@ function GateCard({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-xs">
-        <p className="font-display text-2xl text-primary">Rama Cares</p>
+        <RamaLogo showTagline={false} />
         {children}
         <Link to="/" className="mt-5 block text-xs text-muted-foreground underline">← Patient website</Link>
       </div>
@@ -225,7 +226,7 @@ export function AppShell({ title, subtitle, children, loadConsoleData = true }: 
     <StaffGate>
     <div className="min-h-screen bg-background md:grid md:grid-cols-[240px_1fr]">
       <aside className="border-b border-border bg-sidebar p-5 md:min-h-screen md:border-b-0 md:border-r">
-        <Link to="/console" className="block font-display text-2xl text-primary">Rama Cares</Link>
+        <Link to="/console" className="block"><RamaLogo showTagline={false} /></Link>
         <p className="mt-1 text-xs text-muted-foreground">Clinically supervised home care</p>
         <Nav />
         <Link to="/" className="mt-8 block text-xs text-muted-foreground underline">← Patient website</Link>

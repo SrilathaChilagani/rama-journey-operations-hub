@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowRight, CheckCircle2, Heart, HeartHandshake, MapPin, Menu, MessageCircle, ShieldCheck, Stethoscope, Activity, Package, X } from "lucide-react";
 import { getWeeklyPhoto, HOME_PHOTOS } from "@/lib/home-photos";
+import { RamaLogo } from "@/components/rc/RamaLogo";
 import { Button } from "@/components/ui/button";
 import { TIERS, type Tier } from "@/lib/care-rules";
 import { SERVICES } from "@/lib/services";
@@ -49,8 +50,7 @@ function Home() {
       <header className="relative z-20 border-b border-border bg-background">
         <div className="home-container grid h-20 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:justify-between">
           <a href="#" aria-label="Rama Cares home" className="flex min-w-0 items-center gap-2.5">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"><HeartHandshake className="size-6" strokeWidth={1.7} /></span>
-            <span className="text-[23px] font-semibold">rama<span className="font-normal text-primary">cares</span><span className="block text-[9px] font-medium uppercase leading-3 text-muted-foreground">Care that feels like family</span></span>
+            <RamaLogo />
           </a>
           <nav aria-label="Main navigation" className="hidden items-center gap-8 text-[13px] font-medium md:flex">
             {NAV.map(([label, href]) => <a key={label} href={href} className="transition-colors hover:text-primary">{label}</a>)}

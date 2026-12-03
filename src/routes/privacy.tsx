@@ -1,3 +1,4 @@
+import { RamaLogo } from "@/components/rc/RamaLogo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { HeartHandshake } from "lucide-react";
@@ -47,8 +48,7 @@ function Privacy() {
       <header className="border-b border-border bg-background">
         <div className="home-container flex h-20 items-center">
           <Link to="/" aria-label="Rama Cares home" className="flex items-center gap-2.5">
-            <span className="flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground"><HeartHandshake className="size-6" strokeWidth={1.7} /></span>
-            <span className="text-[23px] font-semibold">rama<span className="font-normal text-primary">cares</span></span>
+            <RamaLogo />
           </Link>
         </div>
       </header>
