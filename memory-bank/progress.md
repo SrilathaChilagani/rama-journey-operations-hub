@@ -250,3 +250,4 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 | 2026-12-03 | Patient intake form before family link | Done in code (ADR-019); needs migration 008 applied, live save unverified | db/migrations/008_patient_intake.sql, src/lib/intake.ts, src/routes/patients.tsx |
 | 2026-12-03 | Publish from Lovable to ramacares.in + walk family flow | Dropped — ramacares.in is served by Vercel from GitHub; Lovable publish cannot update it; family flow needs owner sign-in and SMS | none |
 | 2026-12-03 | Wire SOP assistant to live console for real AI answers | Done in code — switched to Claude directly (ADR-018); owner must add ANTHROPIC_API_KEY in Vercel and redeploy | src/server/sop-assistant.ts |
+| 2026-12-03 | Fix booking form alignment: "Age (optional)" sat lower than "Full name" | Done — hint moved inline, columns aligned, verified at 320/375/1280 px | src/components/rc/AssessmentBooking.tsx |

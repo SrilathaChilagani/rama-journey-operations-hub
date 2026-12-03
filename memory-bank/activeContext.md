@@ -4,6 +4,9 @@
 > Session-state file for Claude Code.
 
 ## Current Focus
+- **2026-12-03:** Booking form label alignment fixed — "Age (optional)" is now one inline hint
+  (same style as "Care needs (optional)") and the name/age inputs share a top edge. Verified at
+  320/375/1280 px; 3 booking tests pass; build OK. Presentation only, no validation or schema change.
 - **2026-11-29:** Staff SOP assistant completed (ADR-017). Closed care-needs selections only,
   staff-authenticated AI Gateway inference, canonical next-action safeguards, transient/read-only.
   Real anonymous inference succeeded; all 109 tests pass; build OK. Browser gate verified;

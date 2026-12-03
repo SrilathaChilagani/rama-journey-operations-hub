@@ -107,9 +107,9 @@ export function AssessmentBooking() {
                   const Icon = ICONS[index] ?? HeartHandshake;
                   return <label key={service} className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-md border px-4 py-3 ${form.serviceLine === service ? "border-primary bg-secondary" : "border-border bg-background"}`}><input type="radio" name="serviceLine" value={service} checked={form.serviceLine === service} onChange={() => update("serviceLine", service)} className="size-4 shrink-0 accent-primary" /><Icon className="size-5 shrink-0 text-primary" /><span className="min-w-0 text-sm font-medium">{service}</span></label>;
                 })}</div></fieldset>
-                <div className="grid grid-cols-[minmax(0,1fr)_88px] gap-3">
+                <div className="grid grid-cols-[minmax(0,1fr)_116px] gap-3">
                   <label className="min-w-0 text-sm font-medium">Patient's name<input required maxLength={100} autoComplete="section-patient name" className={FIELD} placeholder="Full name" value={form.name} onChange={(e) => update("name", e.target.value)} {...accessibility("name")} />{error("name")}</label>
-                  <label className="min-w-0 text-sm font-medium">Age <span className="block text-xs font-normal text-muted-foreground">Optional</span><input maxLength={3} inputMode="numeric" className={`${FIELD} mt-0`} placeholder="Years" value={form.age} onChange={(e) => update("age", e.target.value)} {...accessibility("age")} />{error("age")}</label>
+                  <label className="min-w-0 text-sm font-medium">Age <span className="whitespace-nowrap font-normal text-muted-foreground">(optional)</span><input maxLength={3} inputMode="numeric" className={FIELD} placeholder="Years" value={form.age} onChange={(e) => update("age", e.target.value)} {...accessibility("age")} />{error("age")}</label>
                 </div>
                 <label className="block text-sm font-medium">Care needs <span className="font-normal text-muted-foreground">(optional)</span><textarea maxLength={500} rows={3} className={`${FIELD} resize-y`} placeholder="What support do they need? You can include hospital or discharge details." value={form.condition} onChange={(e) => update("condition", e.target.value)} {...accessibility("condition")} />{error("condition")}</label>
               </>}
