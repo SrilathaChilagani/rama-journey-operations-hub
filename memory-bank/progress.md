@@ -169,6 +169,8 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 - Site colours matched to the Rama Cares logo — deep teal + warm orange (Lovable, `7343a31`, `src/styles.css` only).
 - **WhatsApp alerts LIVE (2026-12-03):** Meta approved all 4 templates. Live test enquiry → email
   sent + WhatsApp **delivered** to all 3 staff numbers from the Rama Cares sender. Test rows deleted.
+- **Meta business verification completed by owner (2026-12-03).** Sender quality rating HIGH; limit
+  still 250/24 h at check time (Meta raises it after verification is processed + sending history).
 - **WhatsApp business profile set** (Twilio sender `XE13c4…`): logo `public/whatsapp-profile.png`
   (640×640, served at ramacares.in/whatsapp-profile.png — keep that file), about, description,
   website, category Medical and Health. Email/address left blank until owner's contact details.
@@ -190,7 +192,7 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 - Android Chrome full SMS auto-fill needs a custom Verify template ending `@ramacares.in #<code>` (Twilio support approval); keyboard suggestion works now.
 - Twilio console-only settings still to do: low-balance alert / auto-recharge, SMS geo permissions (India + family countries).
 - **SOP assistant blocked by Anthropic billing** — add credit at console.anthropic.com → Plans & Billing.
-- WhatsApp sender limit 250 customers/24 h until Meta business verification is done.
+- WhatsApp sender limit still 250 customers/24 h — business verification done 2026-12-03; recheck later.
 - No inbound WhatsApp webhook — family replies on WhatsApp aren't seen by the app.
 - Resend API key is send-only (can't list domains) — fine for the app.
 - No automatic retry for failed notifications.
@@ -270,3 +272,4 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 | 2026-12-03 | Apply migration 008 (patient intake) to the Rama Cares database | Done — columns confirmed, console 200 | `db/migrations/008_patient_intake.sql` |
 | 2026-12-03 | Set up SOP assistant with the Anthropic key | Done (code + Vercel key) — awaiting Anthropic credit; then live test | ADR-020, `src/server/sop-assistant.ts` |
 | 2026-12-03 | Set up the WhatsApp business profile (logo, about, website) for +91 91826 83228 | Done — logo, about, description, website, category set via Twilio | `628a46b`, Twilio sender profile |
+| 2026-12-03 | Meta business verification for Rama Cares | Done by owner — waiting for Meta to raise limit / show name | Meta Business |
