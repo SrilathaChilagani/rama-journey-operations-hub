@@ -169,7 +169,7 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 - Site colours matched to the Rama Cares logo — deep teal + warm orange (Lovable, `7343a31`, `src/styles.css` only).
 
 ## 🐞 Known Issues / Limitations
-- SOP assistant needs the AI Gateway server key on Vercel and a real signed-in verification;
+- SOP assistant needs ANTHROPIC_API_KEY on Vercel and a real signed-in verification;
   sandbox inference is configured but its existing database credentials are absent.
 - Audit history only covers events from 2026-12-01 onward (no historical coverage).
 - Android Chrome full SMS auto-fill needs a custom Verify template ending `@ramacares.in #<code>` (Twilio support approval); keyboard suggestion works now.
@@ -191,7 +191,7 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
   as `env -u VERCEL_TOKEN vercel …` (or remove it from the profile).
 
 ## 📋 Next Up (open items from README)
-0a. **SOP assistant** — owner decision needed (Lovable AI Gateway vs Claude direct vs off); then — configure server-only AI Gateway key on Vercel, redeploy,
+0a. **SOP assistant** — owner chose Claude direct (ADR-018, code done 2026-12-03). Add server-only `ANTHROPIC_API_KEY` to Vercel prod + preview, redeploy,
     and verify a real staff request/readback. Requires existing database/session and deployment access.
 0. ~~Audit activation~~ — done 2026-12-01. Owner to open /audit once signed in.
 1. **Messaging go-live** — ~~Resend~~ done 2026-11-28. Twilio upgrade; WhatsApp sandbox test; then
@@ -245,4 +245,4 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 | 2026-12-03 | Show brand orange on the website and use the Rama Cares logo | Done | RamaLogo.tsx, styles.css |
 | 2026-12-03 | Use the exact uploaded Rama Cares logo mark and favicon | Done | src/assets/rama-cares-mark.png, public/favicon.png |
 | 2026-12-03 | Staff password + text-code sign-in on ramacares.in | Dropped — already built and confirmed live 2026-12-01 | none |
-| 2026-12-03 | Wire SOP assistant to live console for real AI answers | Requested — code already live-ready; waits on owner choice of AI provider and server key on Vercel | none |
+| 2026-12-03 | Wire SOP assistant to live console for real AI answers | Done in code — switched to Claude directly (ADR-018); owner must add ANTHROPIC_API_KEY in Vercel and redeploy | src/server/sop-assistant.ts |

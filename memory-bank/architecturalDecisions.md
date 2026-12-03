@@ -266,3 +266,8 @@
   Real inference succeeded; signed-in UI checked with isolated fixtures only because DB is absent.
   This requested AI integration is a deliberate exception to the long-term Gateway removal goal
   in ADR-007; it does not restore Lovable hosting, Cloud, assets or auth.
+
+## ADR-018: SOP assistant calls Claude directly (supersedes the provider part of ADR-017)
+- **Date:** 2026-12-03 (Lovable)
+- **Decision:** Owner chose Claude directly. `src/server/sop-assistant.ts` calls the Anthropic Messages API with forced tool use for structured output; key is server-only `ANTHROPIC_API_KEY` in Vercel (prod + preview), model default `claude-sonnet-4-5`, override with `ANTHROPIC_MODEL`. All ADR-017 privacy and canonical next-action safeguards unchanged.
+- **Consequence:** No Lovable API key needed on Vercel. Missing key fails closed with a staff-facing message.
