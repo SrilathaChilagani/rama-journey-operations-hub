@@ -169,6 +169,11 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 - Site colours matched to the Rama Cares logo — deep teal + warm orange (Lovable, `7343a31`, `src/styles.css` only).
 - **WhatsApp alerts LIVE (2026-12-03):** Meta approved all 4 templates. Live test enquiry → email
   sent + WhatsApp **delivered** to all 3 staff numbers from the Rama Cares sender. Test rows deleted.
+- **WhatsApp business profile set** (Twilio sender `XE13c4…`): logo `public/whatsapp-profile.png`
+  (640×640, served at ramacares.in/whatsapp-profile.png — keep that file), about, description,
+  website, category Medical and Health. Email/address left blank until owner's contact details.
+  Display name "Rama Cares" set; number still shows to people who haven't saved it until Meta
+  business verification.
 - **SOP assistant → Anthropic SDK + Claude Opus 5.5 (ADR-020):** structured output replaces forced tool
   use (400 on current models), refusal fallback on, no auto-retry. 117 tests pass ×3. `ANTHROPIC_API_KEY`
   in Vercel prod + preview. Live call reached Anthropic but **account has no credit** (400 "credit
@@ -264,3 +269,4 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 | 2026-12-03 | Pull Lovable changes (SOP assistant on Claude, patient intake, logo) | Done — pulled + verified; 008 applied; Anthropic key pending | `dfb43a9` |
 | 2026-12-03 | Apply migration 008 (patient intake) to the Rama Cares database | Done — columns confirmed, console 200 | `db/migrations/008_patient_intake.sql` |
 | 2026-12-03 | Set up SOP assistant with the Anthropic key | Done (code + Vercel key) — awaiting Anthropic credit; then live test | ADR-020, `src/server/sop-assistant.ts` |
+| 2026-12-03 | Set up the WhatsApp business profile (logo, about, website) for +91 91826 83228 | Done — logo, about, description, website, category set via Twilio | `628a46b`, Twilio sender profile |
