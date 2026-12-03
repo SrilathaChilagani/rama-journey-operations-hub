@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { RamaLogo } from "@/components/rc/RamaLogo";
 import { TIERS } from "@/lib/care-rules";
 import { SERVICES, serviceBySlug, type Service } from "@/lib/services";
 
@@ -33,8 +34,8 @@ function ServicePage() {
     <div className="bg-background text-foreground">
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-6">
-          <Link to="/" className="font-display text-2xl text-primary">
-            Rama Cares
+          <Link to="/" aria-label="Rama Cares home">
+            <RamaLogo />
           </Link>
           <a
             href="/#enquire"
@@ -197,11 +198,15 @@ function ServicePage() {
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-10 text-sm text-muted-foreground">
           <span>
-            <span className="font-display text-lg text-primary">Rama Cares</span> · Hyderabad
+            <span className="font-display text-lg text-primary">Rama Cares</span> · Nurse-led home care · Hyderabad
           </span>
-          <Link to="/console" className="hover:text-primary">
-            Staff console
-          </Link>
+          <nav className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Footer">
+            <a href="/#services" className="inline-block py-2 hover:text-primary">Our services</a>
+            <a href="/#enquire" className="inline-block py-2 hover:text-primary">Get in touch</a>
+            <Link to="/family" className="inline-block py-2 hover:text-primary">Family portal</Link>
+            <Link to="/privacy" className="inline-block py-2 hover:text-primary">Privacy</Link>
+          </nav>
+          <p className="w-full text-xs">Rama Cares is not an emergency service. In a medical emergency, call 108.</p>
         </div>
       </footer>
     </div>

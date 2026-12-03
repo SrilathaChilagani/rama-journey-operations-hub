@@ -46,6 +46,8 @@ Unknown slug → `notFound()`.
   with a phone on file).
 
 ## Owner decisions on record
+- Closure (journey step 8) ends care: caregiver + backup released, no new logs/nurse visits, no family
+  WhatsApp updates; history kept (Claude Code, 2026-12-03 audit — owner may revise).
 - Find-care search/map/booking flow was **rolled back at the owner's request** (2026-11-23,
   `3a7957f`). Any future version must still respect the assessment gate.
 - Domain ramacares.in connected to Vercel (2026-11-28).

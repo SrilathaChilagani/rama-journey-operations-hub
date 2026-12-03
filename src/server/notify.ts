@@ -6,6 +6,7 @@
 // Env — Meta (later): WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID, optional
 //      WHATSAPP_TEMPLATE_LANG (default "en"), WHATSAPP_GRAPH_VERSION (default v23.0).
 // Both: STAFF_ALERT_WHATSAPP. Email: RESEND_API_KEY, NOTIFY_EMAIL_FROM, STAFF_ALERT_EMAILS, APP_BASE_URL.
+import { CLOSURE_STEP } from "@/lib/care-rules";
 import type { Message } from "@/lib/notify-messages";
 import { reportError } from "@/lib/sentry";
 import { query } from "./db";
@@ -178,8 +179,10 @@ export const notifyFamily = (kind: "incident_family" | "daily_report", patientId
   safely(async () => {
     const pref = kind === "daily_report" ? "notify_daily" : "notify_incidents";
     const contacts = await query<{ phone: string }>(
-      `select phone from family_contacts where patient_id = $1 and active and consent_at is not null and ${pref}`,
-      [patientId],
+      // No family updates once care has closed (journey step 8).
+      `select fc.phone from family_contacts fc join patients p on p.id = fc.patient_id
+        where fc.patient_id = $1 and fc.active and fc.consent_at is not null and fc.${pref} and p.journey_step < $2`,
+      [patientId, CLOSURE_STEP],
     );
     await deliver(kind, contacts.map((c) => ({ channel: "whatsapp" as const, to: c.phone })), msg, patientId);
   });

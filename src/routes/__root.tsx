@@ -15,6 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { installBrowserReporting, reportError } from "../lib/sentry";
 
 function NotFoundComponent() {
+  useEffect(() => { document.title = "Page not found — Rama Cares"; }, []);
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">

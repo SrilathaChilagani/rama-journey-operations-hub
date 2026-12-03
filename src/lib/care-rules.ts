@@ -34,6 +34,11 @@ export const SEVERITY: Record<Severity, { action: string; response: string }> = 
   Green: { action: "Note in the log and mention in the daily report.", response: "Care Manager reviews at next routine contact." },
 };
 
+/** Step 8 "Closure": care has ended. No daily logs or nurse visits, no family WhatsApp updates, and the
+ *  caregiver + backup are released so they show as available. History (logs, incidents) is kept. */
+export const CLOSURE_STEP = 8;
+export const careClosed = (journeyStep: number) => journeyStep >= CLOSURE_STEP;
+
 /** Step 2 is the control point: no assignment without a completed assessment and a set tier. */
 export function canAssignCaregiver(p: { journeyStep: number; tier: Tier | null }): boolean {
   return p.journeyStep >= 3 && p.tier !== null;

@@ -176,6 +176,13 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
   website, category Medical and Health. Email/address left blank until owner's contact details.
   Display name "Rama Cares" set; number still shows to people who haven't saved it until Meta
   business verification.
+- **Production-readiness audit (2026-12-03):** public pages crawled desktop + iPhone (links OK, no
+  console errors, no sideways scroll). Fixed: closure (step 8) now releases caregiver + backup, refuses
+  new daily logs / nurse visits, and stops family WhatsApps (rule `careClosed` in care-rules.ts);
+  emergency "call 108" note on booking form + footers; service pages get the logo header + full
+  footer, "Staff console" link removed; 404 tab title; bigger footer tap targets. New end-to-end
+  journey test `src/server/journey.test.ts` (enquiry → closure, real Postgres in memory). New
+  `docs/compliance-checklist.md`. 140 tests pass.
 - **WhatsApp inbox live (ADR-021):** migration 009 applied; Twilio sender webhook set to
   https://ramacares.in/api/whatsapp/inbound (POST); unsigned POST → 403; signed live test stored and
   staff email sent; test rows deleted. Chat button still waits for the new SIM (owner decision).
@@ -189,6 +196,16 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
   intake_completed_at columns confirmed; 0 patients so far). Still pending: `ANTHROPIC_API_KEY` empty locally and absent in Vercel (placeholder added).
 
 ## 🐞 Known Issues / Limitations
+- **Lifecycle gaps (audit 2026-12-03), awaiting owner priority:** (1) caregiver leaving — no
+  "Left/Inactive" status, no list of affected patients; (2) leads — enquiry only new/contacted/closed:
+  no notes, follow-up date, or lost reason, converted vs lost not distinguishable; (3) patient core
+  details (name/age/guardian/phone/service) can't be edited after creation; (4) care plan & quote not
+  recorded (step 3 is just a step; prices [TO SET]); (5) no internal staff notes / shift handover /
+  tasks; (6) booking form has 3 services but the site advertises 4 (Equipment & supplies not
+  bookable — needs a service_line migration); (7) service pages' body styling predates the logo
+  refresh; (8) no Terms of service page; (9) no contact details on the site.
+- Console screens not clicked through signed-in by Claude (needs SMS code / prod test data) —
+  server-level journey test covers the logic; owner UAT script recommended.
 - SOP assistant needs ANTHROPIC_API_KEY on Vercel and a real signed-in verification;
   sandbox inference is configured but its existing database credentials are absent.
 - Audit history only covers events from 2026-12-01 onward (no historical coverage).
@@ -278,4 +295,4 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 | 2026-12-03 | Meta business verification for Rama Cares | Done by owner — waiting for Meta to raise limit / show name | Meta Business |
 | 2026-12-03 | Chat button: keep +91 91826 83228 for alerts; owner to get a new SIM on the WhatsApp Business app for the chat button | Decided — awaiting new number | `src/lib/site-config.ts` |
 | 2026-12-03 | WhatsApp reply handling: receive messages sent to +91 91826 83228, alert staff, console inbox, reply from console | Done — migration 009 applied, deployed (`586abea`), Twilio webhook → /api/whatsapp/inbound, signed live test stored + staff email sent (test rows deleted). Owner to send a real WhatsApp to confirm | ADR-021, `db/migrations/009…`, `src/server/whatsapp-inbox.ts`, `src/routes/whatsapp.tsx`, `src/routes/api/whatsapp/inbound.ts` |
-| 2026-12-03 | Full end-to-end test of ramacares.in: buttons, text/alignment, all flows enquiry→lead→patient→onboarding→daily comms→offboarding, staff changes; production readiness + compliance notes | In progress | — |
+| 2026-12-03 | Full end-to-end test of ramacares.in: buttons, text/alignment, all flows enquiry→lead→patient→onboarding→daily comms→offboarding, staff changes; production readiness + compliance notes | Done — fixes deployed; gaps listed for owner priority; `docs/compliance-checklist.md` | `src/server/journey.test.ts`, `src/lib/care-rules.ts`, `src/routes/services.$slug.tsx` |

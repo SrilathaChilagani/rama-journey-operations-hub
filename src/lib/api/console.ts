@@ -3,7 +3,7 @@
 import { Refusal } from "@/lib/errors";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { advanceBlockReason, assignmentBlockReason, cadreQualifies, type Cadre, type Tier } from "@/lib/care-rules";
+import { advanceBlockReason, assignmentBlockReason, cadreQualifies, careClosed, CLOSURE_STEP, type Cadre, type Tier } from "@/lib/care-rules";
 import { SERVICE_LINES } from "@/lib/enquiry";
 import { normalizePhone } from "@/lib/phone";
 import { familyAccessBlockReason, intakeMissing, intakeSchema } from "@/lib/intake";
@@ -211,8 +211,11 @@ export const advancePatient = createServerFn({ method: "POST" })
     if (reason) throw new Refusal(reason);
     await auditedQuery(
       `update patients set journey_step = journey_step + 1, updated_at = now(),
-              care_start = case when journey_step = 4 then now() else care_start end
-        where id = $1 and journey_step = $2 returning id`, [data.id, p.journey_step],
+              care_start = case when journey_step = 4 then now() else care_start end,
+              -- Closure releases the caregiver and backup (shift logs keep who cared for the patient).
+              caregiver_id = case when journey_step + 1 >= $3 then null else caregiver_id end,
+              backup_id = case when journey_step + 1 >= $3 then null else backup_id end
+        where id = $1 and journey_step = $2 returning id`, [data.id, p.journey_step, CLOSURE_STEP],
       { actor: staff, action: "patient.journey_advanced", targetType: "patient", details: { fields: ["journey_step"] } });
   });
 
@@ -222,6 +225,7 @@ export const logNurseVisit = createServerFn({ method: "POST" })
     const staff = await requireStaff();
     const p = await loadPatient(data.id);
     if (!p.care_start) throw new Refusal("Nurse supervision visits start once care has begun.");
+    if (careClosed(p.journey_step)) throw new Refusal("Care has closed for this patient.");
     await auditedQuery(
       `update patients set last_nurse_visit = now(), updated_at = now() where id = $1 returning id`, [data.id],
       { actor: staff, action: "patient.nurse_visit", targetType: "patient", details: { fields: ["last_nurse_visit"] } });
@@ -235,6 +239,7 @@ export const addShiftLog = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const staff = await requireStaff();
     const p = await loadPatient(data.patientId);
+    if (careClosed(p.journey_step)) throw new Refusal("Care has closed for this patient, so no new daily logs.");
     if (!p.caregiver_id) throw new Refusal("Only placed patients (with a caregiver) have daily care logs.");
     await auditedQuery(
       `insert into shift_logs (patient_id, caregiver_id, bp, spo2, meals, meds, mood, notes, recorded_by)

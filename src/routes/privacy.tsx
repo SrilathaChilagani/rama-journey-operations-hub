@@ -134,7 +134,7 @@ function Privacy() {
           <Contact />
         </Section>
 
-        <p className="mt-14 text-sm"><Link to="/" className="text-primary underline">← Back to Rama Cares</Link></p>
+        <p className="mt-14 text-sm"><Link to="/" className="inline-block py-2 text-primary underline">← Back to Rama Cares</Link></p>
       </main>
     </div>
   );

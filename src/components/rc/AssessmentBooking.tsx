@@ -85,6 +85,7 @@ export function AssessmentBooking() {
         <p className="home-eyebrow">A reassuring first step</p>
         <h2 className="home-heading mt-3">Book a nurse<br />assessment.</h2>
         <p className="mt-5 max-w-sm text-sm leading-7 text-muted-foreground">Tell us who needs care. Our care advisor will call to arrange a nurse assessment at home or hospital in Hyderabad.</p>
+        <p className="mt-3 max-w-sm text-xs leading-6 text-muted-foreground">This form is for planned care. <strong className="font-semibold text-foreground">In a medical emergency, call 108.</strong></p>
         <div className="mt-6 flex items-start gap-3 border-t border-border pt-5 text-sm"><ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" /><p className="max-w-sm leading-6 text-muted-foreground">Your nurse assesses first. Caregiver matching and a written quote follow your care plan.</p></div>
       </div>
       <div className="min-w-0 border-t border-border pt-6 lg:pt-0 lg:border-t-0">
