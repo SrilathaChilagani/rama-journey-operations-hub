@@ -271,3 +271,8 @@
 - **Date:** 2026-12-03 (Lovable)
 - **Decision:** Owner chose Claude directly. `src/server/sop-assistant.ts` calls the Anthropic Messages API with forced tool use for structured output; key is server-only `ANTHROPIC_API_KEY` in Vercel (prod + preview), model default `claude-sonnet-4-5`, override with `ANTHROPIC_MODEL`. All ADR-017 privacy and canonical next-action safeguards unchanged.
 - **Consequence:** No Lovable API key needed on Vercel. Missing key fails closed with a staff-facing message.
+
+## ADR-019: Patient intake before family portal access
+- **Date:** 2026-12-03 (Lovable)
+- **Decision:** Migration 008 adds `patients.intake` (jsonb) + `intake_completed_at`. Staff fill an intake on each patient card (address, PIN, conditions, allergies, mobility, emergency contact required; DOB, gender, language, medicines, doctor optional). `addFamilyContact` refuses until required fields are filled. Reads use `to_jsonb(p)` so the console works before 008 is applied; the gate is skipped and saving intake shows "needs migration 008" until then. Audit records `patient.intake_saved` with field name `intake` only.
+- **Activation:** run `bun run db:migrate` against the Rama Cares database.

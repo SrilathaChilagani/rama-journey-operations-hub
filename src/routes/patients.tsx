@@ -2,8 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell, Badge, Card, btnCls, head, inputCls } from "@/components/rc/AppShell";
 import { JOURNEY, TIERS, advanceBlockReason, cadreQualifies, canAssignCaregiver, type Tier } from "@/lib/care-rules";
-import { addFamilyContact, addPatient, advancePatient, assignCaregiver, logNurseVisit, removeFamilyContact, setPatientTier } from "@/lib/api/console";
+import { addFamilyContact, addPatient, savePatientIntake, advancePatient, assignCaregiver, logNurseVisit, removeFamilyContact, setPatientTier } from "@/lib/api/console";
 import { SERVICE_LINES } from "@/lib/enquiry";
+import { blankIntake, familyAccessBlockReason, intakeMissing, type Intake } from "@/lib/intake";
 import { type Patient, fmt, run, useStore } from "@/lib/store";
 
 export const Route = createFileRoute("/patients")({
@@ -100,6 +101,7 @@ function PatientCard({ p }: { p: Patient }) {
       {p.journeyStep >= 2 && !assignable && <p className="mt-3 text-xs text-muted-foreground">Complete the home assessment and set a tier to unlock caregiver assignment.</p>}
       {blocked && p.journeyStep < 8 && assignable && <p className="mt-3 text-xs text-muted-foreground">{blocked}</p>}
       {p.tier && <p className="mt-2 text-xs text-muted-foreground">Supervision: {TIERS[p.tier].supervision}. Staff grade: {TIERS[p.tier].staff}.{p.careStart && ` Care started ${fmt(p.careStart)}.`}{p.lastNurseVisit && ` Last nurse visit ${fmt(p.lastNurseVisit)}.`}</p>}
+      <IntakeSection p={p} />
       <FamilyAccess p={p} />
     </Card>
   );
@@ -111,6 +113,7 @@ function FamilyAccess({ p }: { p: Patient }) {
   const contacts = s.familyContacts.filter((f) => f.patientId === p.id);
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ name: p.guardian, relationship: "", phone: p.guardianPhone });
+  const blocked = familyAccessBlockReason(p.intake);
   const add = async () => {
     if (await run(() => addFamilyContact({ data: { patientId: p.id, ...f } }))) {
       setF({ name: "", relationship: "", phone: "" });
@@ -121,9 +124,10 @@ function FamilyAccess({ p }: { p: Patient }) {
     <div className="mt-4 border-t border-border pt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="text-sm font-medium">Family portal access</h4>
-        {!open && <button className="text-xs text-primary underline" onClick={() => setOpen(true)}>Add family member</button>}
+        {!open && !blocked && <button className="text-xs text-primary underline" onClick={() => setOpen(true)}>Add family member</button>}
       </div>
-      {contacts.length === 0 && !open && <p className="mt-1 text-xs text-muted-foreground">No one can see this patient in the family portal yet.</p>}
+      {blocked && <p className="mt-1 text-xs text-muted-foreground">{blocked}</p>}
+      {contacts.length === 0 && !open && !blocked && <p className="mt-1 text-xs text-muted-foreground">No one can see this patient in the family portal yet.</p>}
       <ul className="mt-2 space-y-1">
         {contacts.map((c) => (
           <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -142,6 +146,62 @@ function FamilyAccess({ p }: { p: Patient }) {
             <button className="text-xs text-muted-foreground underline" onClick={() => setOpen(false)}>Cancel</button>
           </div>
           <p className="text-xs text-muted-foreground md:col-span-4">They sign in at /family with this number and an SMS code. They see this patient's care team, daily reports, nurse visits and incident status, and can raise a concern.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const GENDERS: Intake["gender"][] = ["", "Female", "Male", "Other"];
+const MOBILITY: Intake["mobility"][] = ["", "Walks independently", "Walks with support", "Wheelchair", "Bedbound"];
+
+// Patient intake: recorded before any family member gets portal access.
+function IntakeSection({ p }: { p: Patient }) {
+  const missing = intakeMissing(p.intake);
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState<Intake>({ ...blankIntake, ...p.intake });
+  const set = <K extends keyof Intake>(k: K, v: Intake[K]) => setF({ ...f, [k]: v });
+  const field = (k: keyof Intake, label: string, props: Record<string, string> = {}) => (
+    <label className="text-xs text-muted-foreground">{label}
+      <input className={inputCls} value={f[k]} onChange={(e) => set(k, e.target.value as never)} {...props} />
+    </label>
+  );
+  const area = (k: keyof Intake, label: string) => (
+    <label className="text-xs text-muted-foreground md:col-span-2">{label}
+      <textarea rows={2} className={inputCls} value={f[k]} onChange={(e) => set(k, e.target.value as never)} />
+    </label>
+  );
+  const save = async () => { if (await run(() => savePatientIntake({ data: { id: p.id, intake: f } }))) setOpen(false); };
+  return (
+    <div className="mt-4 border-t border-border pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-sm font-medium">Patient intake {missing.length === 0 ? <Badge tone="primary">Complete</Badge> : <Badge>{p.intake ? "Incomplete" : "Not started"}</Badge>}</h4>
+        {!open && <button className="text-xs text-primary underline" onClick={() => { setF({ ...blankIntake, ...p.intake }); setOpen(true); }}>{p.intake ? "Edit intake" : "Start intake"}</button>}
+      </div>
+      {!open && missing.length > 0 && <p className="mt-1 text-xs text-muted-foreground">Still needed: {missing.join(", ")}.</p>}
+      {open && (
+        <div className="mt-3 grid gap-3 md:grid-cols-3">
+          {field("dateOfBirth", "Date of birth", { type: "date" })}
+          <label className="text-xs text-muted-foreground">Gender
+            <select className={inputCls} value={f.gender} onChange={(e) => set("gender", e.target.value as Intake["gender"])}>{GENDERS.map((g) => <option key={g} value={g}>{g || "—"}</option>)}</select>
+          </label>
+          {field("language", "Preferred language")}
+          {area("address", "Home address *")}
+          {field("pinCode", "PIN code *", { inputMode: "numeric", maxLength: "6" })}
+          {area("conditions", "Medical conditions / diagnosis *")}
+          {field("allergies", "Allergies * (or \"None\")")}
+          {area("medications", "Current medicines")}
+          <label className="text-xs text-muted-foreground">Mobility *
+            <select className={inputCls} value={f.mobility} onChange={(e) => set("mobility", e.target.value as Intake["mobility"])}>{MOBILITY.map((m) => <option key={m} value={m}>{m || "—"}</option>)}</select>
+          </label>
+          {field("doctor", "Treating doctor / hospital")}
+          {field("emergencyName", "Emergency contact name *")}
+          {field("emergencyPhone", "Emergency contact phone *", { inputMode: "tel" })}
+          <div className="flex items-end gap-2">
+            <button className={btnCls} onClick={save}>Save intake</button>
+            <button className="text-xs text-muted-foreground underline" onClick={() => setOpen(false)}>Cancel</button>
+          </div>
+          <p className="text-xs text-muted-foreground md:col-span-3">* Required before a family member can be given portal access. You can save a partial intake and finish it later.</p>
         </div>
       )}
     </div>

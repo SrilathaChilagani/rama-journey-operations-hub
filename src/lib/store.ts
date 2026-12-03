@@ -1,3 +1,4 @@
+import type { Intake } from "@/lib/intake";
 // Console data, shared through the Rama Cares database (was per-browser localStorage).
 // AppShell calls loadConsole() once a staff member is signed in; pages read with useStore()
 // (null while loading) and change data with run(serverFn) — the server checks every SOP rule,
@@ -10,6 +11,7 @@ export type Patient = {
   serviceLine: "Post-hospitalisation" | "Elderly care" | "Rehabilitation";
   journeyStep: number; tier: Tier | null; caregiverId: string | null; backupId: string | null;
   careStart: string | null; lastNurseVisit: string | null;
+  intake: Intake | null; intakeCompletedAt: string | null;
 };
 export type Caregiver = { id: string; name: string; cadre: Cadre; languages: string; status: "Deployed" | "Bench" | "Training" };
 export type ShiftLog = { id: string; patientId: string; caregiverId: string; date: string; bp: string; spo2: string; meals: string; meds: string; mood: string; notes: string };

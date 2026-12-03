@@ -6,6 +6,7 @@ import { z } from "zod";
 import { advanceBlockReason, assignmentBlockReason, cadreQualifies, type Cadre, type Tier } from "@/lib/care-rules";
 import { SERVICE_LINES } from "@/lib/enquiry";
 import { normalizePhone } from "@/lib/phone";
+import { familyAccessBlockReason, intakeMissing, intakeSchema } from "@/lib/intake";
 import type { ConsoleState } from "@/lib/store";
 import { requireStaff } from "@/server/auth";
 import { query } from "@/server/db";
@@ -27,6 +28,7 @@ type PatientFull = {
   id: string; name: string; age: number; condition: string; guardian_name: string; guardian_phone: string;
   service_line: (typeof SERVICE_LINES)[number]; journey_step: number; tier: Tier | null;
   caregiver_id: string | null; backup_id: string | null; care_start: Ts; last_nurse_visit: Ts;
+  intake: unknown; intake_completed_at: Ts;
 };
 type ShiftRow = { id: string; patient_id: string; caregiver_id: string | null; logged_at: Ts; bp: string; spo2: string; meals: string; meds: string; mood: string; notes: string };
 type IncidentRow = { id: string; patient_id: string; severity: "Red" | "Amber" | "Green"; kind: string; description: string; occurred_at: Ts; resolved_at: Ts };
@@ -39,8 +41,10 @@ export const getConsole = createServerFn({ method: "GET" }).handler(async (): Pr
     query<CaregiverRow>(`select id, name, cadre, languages, status from caregivers order by created_at`),
     query<PatientFull>(
       `select id, name, age, condition, guardian_name, guardian_phone, service_line, journey_step, tier,
-              caregiver_id, backup_id, care_start, last_nurse_visit
-         from patients order by created_at`,
+              caregiver_id, backup_id, care_start, last_nurse_visit,
+              -- via to_jsonb so the console keeps working before migration 008 adds these columns
+              to_jsonb(p) -> 'intake' as intake, (to_jsonb(p) ->> 'intake_completed_at')::timestamptz as intake_completed_at
+         from patients p order by created_at`,
     ),
     query<ShiftRow>(
       `select id, patient_id, caregiver_id, logged_at, bp, spo2, meals, meds, mood, notes
@@ -66,6 +70,7 @@ export const getConsole = createServerFn({ method: "GET" }).handler(async (): Pr
       guardianPhone: p.guardian_phone, serviceLine: p.service_line, journeyStep: Number(p.journey_step),
       tier: p.tier, caregiverId: p.caregiver_id, backupId: p.backup_id,
       careStart: iso(p.care_start), lastNurseVisit: iso(p.last_nurse_visit),
+      intake: p.intake ? intakeSchema.parse(p.intake) : null, intakeCompletedAt: iso(p.intake_completed_at),
     })),
     shifts: shifts.map((l) => ({
       id: l.id, patientId: l.patient_id, caregiverId: l.caregiver_id ?? "", date: iso(l.logged_at) ?? "",
@@ -132,6 +137,24 @@ export const addPatient = createServerFn({ method: "POST" })
       await auditedQuery(
       `update enquiries set status = 'closed', updated_at = now() where id = $1 returning id`, [data.enquiryId],
       { actor: staff, action: "enquiry.status_changed", targetType: "enquiry", details: { fields: ["status"] } });
+    }
+  });
+
+export const savePatientIntake = createServerFn({ method: "POST" })
+  .validator(z.object({ id, intake: intakeSchema.strict() }))
+  .handler(async ({ data }) => {
+    const staff = await requireStaff();
+    await loadPatient(data.id);
+    const complete = intakeMissing(data.intake).length === 0;
+    try {
+      await auditedQuery(
+        `update patients set intake = $2::jsonb,
+                intake_completed_at = case when $3 then coalesce(intake_completed_at, now()) else null end,
+                updated_at = now() where id = $1 returning id`, [data.id, JSON.stringify(data.intake), complete],
+        { actor: staff, action: "patient.intake_saved", targetType: "patient", details: { fields: ["intake"] } });
+    } catch (e) {
+      if (/column "intake/.test(String(e))) throw new Refusal("Intake needs a database update (migration 008) before it can be saved. Ask the admin to run it.");
+      throw e;
     }
   });
 
@@ -274,6 +297,13 @@ export const addFamilyContact = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const staff = await requireStaff();
     await loadPatient(data.patientId);
+    // SOP: intake before family access. Before migration 008 the key is absent and the gate is skipped.
+    const [row] = await query<{ has: boolean; intake: unknown }>(
+      `select to_jsonb(p) ? 'intake' as has, to_jsonb(p) -> 'intake' as intake from patients p where id = $1`, [data.patientId]);
+    if (row?.has) {
+      const block = familyAccessBlockReason(row.intake ? intakeSchema.parse(row.intake) : null);
+      if (block) throw new Refusal(block);
+    }
     const phone = normalizePhone(data.phone);
     if (!phone) throw new Refusal("Enter the mobile number with its country code, e.g. +1 408 555 0142 (Indian numbers can skip +91).");
     await auditedQuery(

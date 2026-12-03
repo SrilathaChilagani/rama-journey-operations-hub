@@ -16,3 +16,7 @@
 - [x] Add a staff-only, non-identifying request form and AI Gateway recommendations grounded in care-rules.
 - [x] Test privacy, staff authorization, SOP safeguards and recommendation flows; document deployment requirements.
 - [ ] Verify real signed-in inference on Vercel — blocked by absent existing database/session access and unverified Vercel AI key configuration; real sandbox inference and fixture UI checks passed.
+
+# Patient intake
+- [x] Intake form on each patient card; family access blocked until required fields are filled.
+- [ ] Apply migration 008 to the Rama Cares database and verify a live save — needs database access.
