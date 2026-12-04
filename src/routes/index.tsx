@@ -1,4 +1,5 @@
 import { ContactLine } from "@/components/rc/ContactLine";
+import { SITE_CONFIG } from "@/lib/site-config";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowRight, CheckCircle2, Heart, HeartHandshake, MapPin, Menu, MessageCircle, ShieldCheck, Stethoscope, Activity, Package, X } from "lucide-react";
@@ -125,7 +126,7 @@ function Home() {
         <AssessmentBooking />
       </main>
 
-      <footer className="border-t border-border"><div className="home-container flex flex-wrap items-center justify-between gap-6 py-8"><div><p className="text-xl font-semibold">rama<span className="font-normal text-primary">cares</span></p><p className="mt-2 text-xs text-muted-foreground">Nurse-led home care · Hyderabad</p></div><div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"><a href="#services" className="inline-block py-2 hover:text-primary">Our services</a><a href="#enquire" className="inline-block py-2 hover:text-primary">Get in touch</a><Link to="/family" className="inline-block py-2 hover:text-primary">Family portal</Link><Link to="/privacy" className="inline-block py-2 hover:text-primary">Privacy</Link></div><ContactLine className="w-full text-xs text-muted-foreground" /><p className="w-full text-xs text-muted-foreground">Rama Cares is not an emergency service. In a medical emergency, call 108.</p></div></footer>
+      <footer className="border-t border-border"><div className="home-container flex flex-wrap items-center justify-between gap-6 py-8"><div><p className="text-xl font-semibold">rama<span className="font-normal text-primary">cares</span></p><p className="mt-2 text-xs text-muted-foreground">Nurse-led home care · Hyderabad</p></div><div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"><a href="#services" className="inline-block py-2 hover:text-primary">Our services</a><a href="#enquire" className="inline-block py-2 hover:text-primary">Get in touch</a><Link to="/family" className="inline-block py-2 hover:text-primary">Family portal</Link><Link to="/privacy" className="inline-block py-2 hover:text-primary">Privacy</Link>{SITE_CONFIG.termsStatus === "approved" && <Link to="/terms" className="inline-block py-2 hover:text-primary">Terms</Link>}</div><ContactLine className="w-full text-xs text-muted-foreground" /><p className="w-full text-xs text-muted-foreground">Rama Cares is not an emergency service. In a medical emergency, call 108.</p></div></footer>
     </div>
   );
 }

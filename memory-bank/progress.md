@@ -204,7 +204,7 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 
 ## 🐞 Known Issues / Limitations
 - Fixed 2026-12-03: refusal messages weren't shown on pages with `loadConsoleData={false}` (Enquiries) — AppShell now shows an ErrorBanner there.
-- **Remaining audit gaps:** (8) no Terms of service page. Contact details + legal name done 2026-12-03.
+- **Terms of service:** draft live at /terms (not in force). Waiting on owner decisions B1–B11 and lawyer's wording for T1–T19 (`docs/terms-legal-review.md`); then set `termsStatus: "approved"`, link from footer/quote/portal "I agree". Contact details + legal name done 2026-12-03.
 - Console screens not clicked through signed-in by Claude (needs SMS code / prod test data) —
   server-level journey test covers the logic; owner UAT script recommended.
 - SOP assistant needs ANTHROPIC_API_KEY on Vercel and a real signed-in verification;
@@ -303,3 +303,4 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 | 2026-12-03 | Owner confirmed: Pavan Kumar Chilagani is grievance officer; admin@ramacares.in receives email. Legal name: TRICON CODE PRIVATE LIMITED | Done — live on privacy, footers, quote header (`a91a9d4`) | `src/lib/site-config.ts` |
 | 2026-12-03 | Restyle service pages' main content to match the homepage | Done — live on all 4 service pages, desktop + mobile, no errors (`a91a9d4`) | `src/routes/services.$slug.tsx` |
 | 2026-12-03 | Price list + capture negotiated prices (list price vs agreed price, who/why) on quotes | Done — migration 012 applied, deployed (`a91a9d4`), live check OK. Owner to add standard prices | ADR-024, `db/migrations/012_price_list.sql`, `src/routes/prices.tsx`, `src/server/price-list.ts` |
+| 2026-12-03 | Draft the Terms of service page + list what's needed from the lawyer | Done — draft /terms (banner, noindex, not in footer while `termsStatus: "draft"`), lawyer brief `docs/terms-legal-review.md` (B1–B11 owner decisions, T1–T19 legal questions) | `src/routes/terms.tsx`, `src/lib/site-config.ts` |

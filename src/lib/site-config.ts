@@ -19,6 +19,12 @@ export const SITE_CONFIG = {
   grievanceOfficerName: "Pavan Kumar Chilagani",
   privacyEmail: "admin@ramacares.in",
   privacyPhone: "+91 91826 83228",
+  // ---- Terms of service (/terms). "draft" = banner + noindex + not in the footer. Set to
+  // "approved" only after the lawyer has signed off every [T1]…[T19] point in
+  // docs/terms-legal-review.md, and update termsUpdated. ----
+  termsStatus: "draft" as "draft" | "approved",
+  termsUpdated: "3 December 2026",
+
   // Date the policy text was last changed (shown at the top of the page).
   privacyUpdated: "28 November 2026",
 };

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { getPublicPrices } from "@/lib/api/price-list";
 import { rupees } from "@/lib/care-plan";
 import { ContactLine } from "@/components/rc/ContactLine";
+import { SITE_CONFIG } from "@/lib/site-config";
 import { RamaLogo } from "@/components/rc/RamaLogo";
 import { TIERS } from "@/lib/care-rules";
 import { SERVICES, serviceBySlug, type Service } from "@/lib/services";
@@ -160,7 +161,7 @@ function ServicePage() {
             <a href="/#services" className="inline-block py-2 hover:text-primary">Our services</a>
             <a href="/#enquire" className="inline-block py-2 hover:text-primary">Get in touch</a>
             <Link to="/family" className="inline-block py-2 hover:text-primary">Family portal</Link>
-            <Link to="/privacy" className="inline-block py-2 hover:text-primary">Privacy</Link>
+            <Link to="/privacy" className="inline-block py-2 hover:text-primary">Privacy</Link>{SITE_CONFIG.termsStatus === "approved" && <Link to="/terms" className="inline-block py-2 hover:text-primary">Terms</Link>}
           </nav>
           <ContactLine className="w-full text-xs text-muted-foreground" />
           <p className="w-full text-xs text-muted-foreground">Rama Cares is not an emergency service. In a medical emergency, call 108.</p>
