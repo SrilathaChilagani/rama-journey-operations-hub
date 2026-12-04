@@ -1,9 +1,11 @@
 // Business settings the owner fills in. These end up in the public browser bundle, so never
 // put a secret here. Secrets (DATABASE_URL etc.) live in Vercel env vars / .env.local.
 export const SITE_CONFIG = {
-  // Business WhatsApp number, digits only with country code, e.g. "919876543210".
+  // Chat number for the "Message us on WhatsApp" buttons, digits only with country code.
+  // This is the WhatsApp Business APP on a staff phone (people chat with staff directly).
+  // Not the Twilio sender +91 91826 83228, which sends alerts/reports (replies to it land in /whatsapp).
   // Empty = WhatsApp buttons are hidden.
-  whatsappNumber: "",
+  whatsappNumber: "916300632863",
 
   // ---- Public contact (website footer, service pages, privacy policy). ----
   contactName: "Pavan Kumar Chilagani",

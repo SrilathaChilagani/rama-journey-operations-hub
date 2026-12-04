@@ -217,7 +217,6 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 - No inbound WhatsApp webhook — family replies on WhatsApp aren't seen by the app.
 - Resend API key is send-only (can't list domains) — fine for the app.
 - No automatic retry for failed notifications.
-- WhatsApp number in `site-config.ts` empty → WhatsApp button hidden.
 - Owner should revoke the `rama-cares-setup` Sentry personal tokens (both) — no longer needed.
 - Two test issues in Sentry `rama-cares` ("Rama Cares test error from browser", a validation error on `submitEnquiry`) — owner can resolve them.
 - Privacy policy contact/grievance details and legal name `[TO SET]`; policy text should get a
@@ -305,3 +304,4 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 | 2026-12-03 | Price list + capture negotiated prices (list price vs agreed price, who/why) on quotes | Done — migration 012 applied, deployed (`a91a9d4`), live check OK. Owner to add standard prices | ADR-024, `db/migrations/012_price_list.sql`, `src/routes/prices.tsx`, `src/server/price-list.ts` |
 | 2026-12-03 | Draft the Terms of service page + list what's needed from the lawyer | Done — draft /terms (banner, noindex, not in footer while `termsStatus: "draft"`), lawyer brief `docs/terms-legal-review.md` (B1–B11 owner decisions, T1–T19 legal questions) | `src/routes/terms.tsx`, `src/lib/site-config.ts` |
 | 2026-12-04 | Turn the lawyer brief into a shareable page | Done — Claude Doc "Rama Cares — Terms of service: brief for legal review" https://claude.ai/artifact/7aykWBvLTcLybQoEmUwdYq (private until owner shares; B1–B11 table to fill in) | `docs/terms-legal-review.md` (repo copy) |
+| 2026-12-04 | WhatsApp chat-button number 6300632863 (WhatsApp Business app) — complete WhatsApp setup | Done — `whatsappNumber: "916300632863"`: booking-form buttons, family portal "Message the care team", footer "WhatsApp us" | `src/lib/site-config.ts`, `src/components/rc/ContactLine.tsx` |
