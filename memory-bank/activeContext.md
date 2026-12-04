@@ -46,7 +46,7 @@
 - Care plan & quote (ADR-023) + contact details LIVE 2026-12-03; owner to test on a test patient.
 - Price list + negotiated prices (ADR-024), legal name, service-page restyle LIVE 2026-12-03. Owner to
   add standard prices on /prices.
-- Lifecycle build (ADR-022) LIVE; owner to click through signed in. Terms: draft live; awaiting owner B1–B11 + lawyer T1–T19.
+- Lifecycle build (ADR-022) LIVE; owner to click through signed in. Terms: draft live; owner sent brief (B1–B12 answered, tightened) for legal review 2026-12-04 — awaiting lawyer's T1–T19 wording.
 - **2026-12-03:** WhatsApp alerts LIVE (templates approved, delivery confirmed). SOP assistant wired (Opus 5.5, SDK)
   but Anthropic account needs credit → then live test at /sop-assistant; owner's privacy/contact details; WhatsApp chat-button number; Meta business verification.
 - **2026-12-01:** Rama Cares now on its OWN Twilio account (Full). Live SMS sign-in
