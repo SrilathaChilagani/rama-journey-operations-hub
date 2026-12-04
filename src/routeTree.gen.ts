@@ -28,6 +28,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as WhatsappRouteImport } from './routes/whatsapp'
 import { Route as PlanIdRouteImport } from './routes/plan.$id'
 import { Route as ServicesSlugRouteImport } from './routes/services.$slug'
+import { Route as SettlementIdRouteImport } from './routes/settlement.$id'
 import { Route as ApiWhatsappInboundRouteImport } from './routes/api/whatsapp/inbound'
 
 const IndexRoute = IndexRouteImport.update({
@@ -125,6 +126,11 @@ const ServicesSlugRoute = ServicesSlugRouteImport.update({
   path: '/services/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettlementIdRoute = SettlementIdRouteImport.update({
+  id: '/settlement/$id',
+  path: '/settlement/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiWhatsappInboundRoute = ApiWhatsappInboundRouteImport.update({
   id: '/api/whatsapp/inbound',
   path: '/api/whatsapp/inbound',
@@ -151,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/whatsapp': typeof WhatsappRoute
   '/plan/$id': typeof PlanIdRoute
   '/services/$slug': typeof ServicesSlugRoute
+  '/settlement/$id': typeof SettlementIdRoute
   '/api/whatsapp/inbound': typeof ApiWhatsappInboundRoute
 }
 export interface FileRoutesByTo {
@@ -173,6 +180,7 @@ export interface FileRoutesByTo {
   '/whatsapp': typeof WhatsappRoute
   '/plan/$id': typeof PlanIdRoute
   '/services/$slug': typeof ServicesSlugRoute
+  '/settlement/$id': typeof SettlementIdRoute
   '/api/whatsapp/inbound': typeof ApiWhatsappInboundRoute
 }
 export interface FileRoutesById {
@@ -196,6 +204,7 @@ export interface FileRoutesById {
   '/whatsapp': typeof WhatsappRoute
   '/plan/$id': typeof PlanIdRoute
   '/services/$slug': typeof ServicesSlugRoute
+  '/settlement/$id': typeof SettlementIdRoute
   '/api/whatsapp/inbound': typeof ApiWhatsappInboundRoute
 }
 export interface FileRouteTypes {
@@ -220,6 +229,7 @@ export interface FileRouteTypes {
     | '/whatsapp'
     | '/plan/$id'
     | '/services/$slug'
+    | '/settlement/$id'
     | '/api/whatsapp/inbound'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -242,6 +252,7 @@ export interface FileRouteTypes {
     | '/whatsapp'
     | '/plan/$id'
     | '/services/$slug'
+    | '/settlement/$id'
     | '/api/whatsapp/inbound'
   id:
     | '__root__'
@@ -264,6 +275,7 @@ export interface FileRouteTypes {
     | '/whatsapp'
     | '/plan/$id'
     | '/services/$slug'
+    | '/settlement/$id'
     | '/api/whatsapp/inbound'
   fileRoutesById: FileRoutesById
 }
@@ -287,6 +299,7 @@ export interface RootRouteChildren {
   WhatsappRoute: typeof WhatsappRoute
   PlanIdRoute: typeof PlanIdRoute
   ServicesSlugRoute: typeof ServicesSlugRoute
+  SettlementIdRoute: typeof SettlementIdRoute
   ApiWhatsappInboundRoute: typeof ApiWhatsappInboundRoute
 }
 
@@ -425,6 +438,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServicesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settlement/$id': {
+      id: '/settlement/$id'
+      path: '/settlement/$id'
+      fullPath: '/settlement/$id'
+      preLoaderRoute: typeof SettlementIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/whatsapp/inbound': {
       id: '/api/whatsapp/inbound'
       path: '/api/whatsapp/inbound'
@@ -455,6 +475,7 @@ const rootRouteChildren: RootRouteChildren = {
   WhatsappRoute: WhatsappRoute,
   PlanIdRoute: PlanIdRoute,
   ServicesSlugRoute: ServicesSlugRoute,
+  SettlementIdRoute: SettlementIdRoute,
   ApiWhatsappInboundRoute: ApiWhatsappInboundRoute,
 }
 export const routeTree = rootRouteImport

@@ -6,6 +6,7 @@ import { Refusal } from "@/lib/errors";
 import { requireStaff } from "@/server/auth";
 import { acceptPlan, declinePlan, getPlan, revisePlan, savePlan, sendPlan } from "@/server/care-plans";
 import { query } from "@/server/db";
+import { getSettlement, settleEarlyEnd } from "@/server/settlements";
 
 const id = z.string().uuid();
 const methods = Object.keys(ACCEPT_METHODS).filter((m) => m !== "family_portal") as [AcceptMethod, ...AcceptMethod[]];
@@ -40,4 +41,27 @@ export const getCarePlanForPrint = createServerFn({ method: "POST" })
     const [patient] = await query<{ name: string; age: number; guardian_name: string; guardian_phone: string; service_line: string; tier: string | null; intake: { address?: string } | null }>(
       `select name, age, guardian_name, guardian_phone, service_line, tier, intake from patients where id = $1`, [plan.patientId]);
     return { plan, patient: patient ? { name: patient.name, age: Number(patient.age), guardian: patient.guardian_name, guardianPhone: patient.guardian_phone, serviceLine: patient.service_line, tier: patient.tier, address: patient.intake?.address ?? "" } : null };
+  });
+
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const paise = z.number().int().min(0).max(1_000_000_000);
+
+/** Package ended early: record the B4 settlement (the server recalculates every figure). */
+export const settleCarePlan = createServerFn({ method: "POST" })
+  .inputValidator(z.object({
+    carePlanId: id, endedOn: date, daysUsed: z.number().int().min(0).max(30), paidPaise: paise, standardDailyPaise: paise,
+    noticeWaived: z.boolean(), waiverNote: z.string().max(500).default(""), otherDeductionsPaise: paise.default(0), deductionNote: z.string().max(500).default(""),
+  }))
+  .handler(async ({ data }) => settleEarlyEnd(await requireStaff(), data));
+
+/** For the printable settlement statement. */
+export const getSettlementForPrint = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ id }))
+  .handler(async ({ data }) => {
+    await requireStaff();
+    const settlement = await getSettlement(data.id);
+    if (!settlement) throw new Refusal("That settlement no longer exists.");
+    const plan = await getPlan(settlement.carePlanId);
+    const [patient] = await query<{ name: string; guardian_name: string; guardian_phone: string }>(`select name, guardian_name, guardian_phone from patients where id = $1`, [settlement.patientId]);
+    return { settlement, plan, patient: patient ? { name: patient.name, guardian: patient.guardian_name, guardianPhone: patient.guardian_phone } : null };
   });

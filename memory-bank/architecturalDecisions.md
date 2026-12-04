@@ -364,3 +364,20 @@
   `familyView`). Service pages restyled to the homepage's `patient-home` tokens.
 - **Consequences:** Changing a list price never changes existing quotes. No approval workflow for
   large discounts yet (could add an admin-approval threshold later).
+
+## ADR-025: Package early-end settlement (policy B4) in the console
+- **Date:** 2026-12-04 (Claude Code)
+- **Status:** Accepted
+- **Context:** Owner accepted B4: a 7/15/30-day package ended early loses its discount.
+- **Decision:** Migration 013 `plan_settlements` (one per accepted package plan). Rule
+  `earlyEndSettlement()` in `src/lib/care-plan.ts`: days used × standard daily rate + 2 days' notice
+  (never past the package end; waivable only with a written reason) = care charge, **capped at the
+  amount paid** (family never owes more for care); other deductions (unpaid dues, damage) need a note
+  and can create a balance due. Defaults: days used from plan start date, paid = accepted total,
+  standard daily rate = Σ(list price × qty) ÷ package days — all editable, all recalculated and
+  validated server-side (`src/server/settlements.ts`). UI: "End package early…" on accepted package
+  plans; printable itemised statement `/settlement/$id` (B6 "itemised in writing"). Audited
+  (`care_plan.settled`; waiver flagged).
+- **Consequences:** Settlements are final (no edit) — a mistake needs a correcting note/refund outside
+  the tool. Paused (hospital) days are subtracted by staff in "days used". Refund payment itself isn't
+  tracked (no payments ledger yet).

@@ -1,5 +1,5 @@
 import type { Intake } from "@/lib/intake";
-import type { CarePlan } from "@/lib/care-plan";
+import type { CarePlan, PlanSettlement } from "@/lib/care-plan";
 // Console data, shared through the Rama Cares database (was per-browser localStorage).
 // AppShell calls loadConsole() once a staff member is signed in; pages read with useStore()
 // (null while loading) and change data with run(serverFn) — the server checks every SOP rule,
@@ -30,7 +30,7 @@ export type Complaint = {
   acknowledgedAt: string | null; resolvedAt: string | null; raisedBy: string | null;
 };
 export type FamilyContact = { id: string; patientId: string; name: string; relationship: string; phone: string; consentAt: string | null };
-export type ConsoleState = { patients: Patient[]; caregivers: Caregiver[]; assignments: Assignment[]; carePlans: CarePlan[]; shifts: ShiftLog[]; incidents: Incident[]; complaints: Complaint[]; familyContacts: FamilyContact[] };
+export type ConsoleState = { patients: Patient[]; caregivers: Caregiver[]; assignments: Assignment[]; carePlans: CarePlan[]; settlements: PlanSettlement[]; shifts: ShiftLog[]; incidents: Incident[]; complaints: Complaint[]; familyContacts: FamilyContact[] };
 /** @deprecated name kept for older imports */
 export type State = ConsoleState;
 

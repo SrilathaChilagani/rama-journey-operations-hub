@@ -4,9 +4,10 @@ import { AppShell, Badge, Card, btnCls, head, inputCls } from "@/components/rc/A
 import { JOURNEY, REASSIGN_REASONS, TIERS, advanceBlockReason, availableCaregivers, canAssignCaregiver, careClosed, needsCaregiver, type ReassignReason, type Tier } from "@/lib/care-rules";
 import { addFamilyContact, addPatient, savePatientIntake, advancePatient, assignCaregiver, logNurseVisit, removeFamilyContact, setPatientTier, updatePatient } from "@/lib/api/console";
 import { SERVICE_LINES } from "@/lib/enquiry";
-import { acceptCarePlan, declineCarePlan, reviseCarePlan, saveCarePlan, sendCarePlan } from "@/lib/api/care-plans";
+import { acceptCarePlan, declineCarePlan, reviseCarePlan, saveCarePlan, sendCarePlan, settleCarePlan } from "@/lib/api/care-plans";
+import { todayIST } from "@/lib/leads";
 import { getPriceList } from "@/lib/api/price-list";
-import { ACCEPT_METHODS, GST_RATES, LINE_PRESETS, PACKAGES, PLAN_SERVICES, SHIFT_PATTERNS, planMissing, priceChanges, quoteTotals, rupees, serviceLabel, toPaise, type AcceptMethod, type CarePlan, type LineItem, type PackageKey, type PlanFields, type PriceItem } from "@/lib/care-plan";
+import { ACCEPT_METHODS, GST_RATES, LINE_PRESETS, PACKAGES, PLAN_SERVICES, SHIFT_PATTERNS, PACKAGE_DAYS, EARLY_END_NOTICE_DAYS, daysUsed, earlyEndSettlement, standardDailyPaise, planMissing, priceChanges, quoteTotals, rupees, serviceLabel, toPaise, type AcceptMethod, type CarePlan, type LineItem, type PackageKey, type PlanFields, type PriceItem } from "@/lib/care-plan";
 import { blankIntake, familyAccessBlockReason, intakeMissing, type Intake } from "@/lib/intake";
 import { type Patient, fmt, run, useStore } from "@/lib/store";
 
@@ -376,6 +377,7 @@ function CarePlanSection({ p }: { p: Patient }) {
           {(() => { const pc = priceChanges(current.lineItems, current.discountPaise); return pc.negotiated ? <p className="mt-1 text-xs">Price: list {rupees(pc.listTotal)} → agreed {rupees(pc.agreedTotal)}{pc.saving > 0 && ` (saving ${rupees(pc.saving)})`}{current.priceNote && <span className="text-muted-foreground"> · why: {current.priceNote}</span>}</p> : null; })()}
           {current.status === "accepted" && <p className="mt-1 text-xs">Accepted by {current.acceptedBy} {current.acceptedMethod && `(${ACCEPT_METHODS[current.acceptedMethod].toLowerCase()})`} on {fmt(current.acceptedAt!)}</p>}
           {current.status === "declined" && <p className="mt-1 text-xs">Declined{current.declinedReason && `: ${current.declinedReason}`}</p>}
+          {current.status === "accepted" && PACKAGE_DAYS[current.package] && <EarlyEnd plan={current} />}
           {open && missing.length > 0 && <p className="mt-1 text-xs text-muted-foreground">Still needed before sending: {missing.join(", ")}.</p>}
           {open && !closed && (
             <div className="mt-3 flex flex-wrap gap-2">
@@ -547,6 +549,86 @@ function PlanEditor({ p, plan, onDone }: { p: Patient; plan: CarePlan | null; on
         <button className="text-xs text-muted-foreground underline" onClick={onDone}>Cancel</button>
       </div>
       {plan?.status === "sent" && <p className="text-xs text-muted-foreground">Saving changes takes it back to draft — send it to the family again afterwards.</p>}
+    </div>
+  );
+}
+
+// A 7/15/30-day package ended early (policy B4): days used at the standard daily rate, 2 days' notice
+// (waivable only with a written reason), care charge capped at what was paid; dues/damage deducted.
+function EarlyEnd({ plan }: { plan: CarePlan }) {
+  const s = useStore()!;
+  const settled = s.settlements.find((x) => x.carePlanId === plan.id);
+  const [open, setOpen] = useState(false);
+  if (settled) {
+    return (
+      <div className="mt-2 rounded-md border border-border bg-muted/40 p-2 text-xs">
+        <p><span className="font-medium">Package ended early</span> on {fmt(settled.endedOn)} after {settled.daysUsed} of {settled.packageDays} days · care charge {rupees(settled.careChargePaise)}{settled.otherDeductionsPaise > 0 && ` · deductions ${rupees(settled.otherDeductionsPaise)}`} · {settled.balanceDuePaise > 0 ? <strong>family owes {rupees(settled.balanceDuePaise)}</strong> : <strong>refund {rupees(settled.refundPaise)}</strong>}</p>
+        <a className="text-primary underline" href={`/settlement/${settled.id}`} target="_blank" rel="noopener">Print statement</a>
+      </div>
+    );
+  }
+  return open ? <EarlyEndForm plan={plan} onDone={() => setOpen(false)} /> : (
+    <button className="mt-2 text-xs text-primary underline" onClick={() => setOpen(true)}>End package early…</button>
+  );
+}
+
+function EarlyEndForm({ plan, onDone }: { plan: CarePlan; onDone: () => void }) {
+  const packageDays = PACKAGE_DAYS[plan.package]!;
+  const today = todayIST();
+  const [endedOn, setEndedOn] = useState(today);
+  const maxDays = plan.startOn ? Math.min(packageDays, daysUsed(plan.startOn, endedOn)) : packageDays;
+  const [used, setUsed] = useState(String(maxDays));
+  const [paid, setPaid] = useState(String(plan.totalPaise / 100));
+  const [daily, setDaily] = useState(String(standardDailyPaise(plan.lineItems, packageDays) / 100));
+  const [waive, setWaive] = useState(false);
+  const [waiverNote, setWaiverNote] = useState("");
+  const [other, setOther] = useState("");
+  const [otherNote, setOtherNote] = useState("");
+  const nums = { used: parseInt(used, 10), paid: toPaise(paid), daily: toPaise(daily), other: toPaise(other) };
+  const bad = !Number.isFinite(nums.used) || nums.used < 0 || nums.used > maxDays || nums.paid === null || nums.daily === null || nums.other === null;
+  const r = bad ? null : earlyEndSettlement({ packageDays, daysUsed: nums.used, paidPaise: nums.paid!, standardDailyPaise: nums.daily!, noticeWaived: waive, otherDeductionsPaise: nums.other! });
+  const missing = (waive && !waiverNote.trim()) || ((nums.other ?? 0) > 0 && !otherNote.trim());
+  const save = async () => {
+    if (!r) return;
+    const ok = await run(() => settleCarePlan({ data: { carePlanId: plan.id, endedOn, daysUsed: nums.used, paidPaise: nums.paid!, standardDailyPaise: nums.daily!, noticeWaived: waive, waiverNote, otherDeductionsPaise: nums.other!, deductionNote: otherNote } }));
+    if (ok) onDone();
+  };
+  return (
+    <div className="mt-3 space-y-3 rounded-md border border-amber-300 p-3">
+      <p className="text-sm font-medium">End the {packageDays}-day package early</p>
+      <p className="text-xs text-muted-foreground">Policy B4: the package discount is lost — days used are charged at the standard daily rate, plus {EARLY_END_NOTICE_DAYS} days' notice. The care charge never exceeds what was paid.</p>
+      <div className="grid gap-3 sm:grid-cols-4">
+        <label className="text-xs text-muted-foreground">Last day of care<input type="date" min={plan.startOn ?? undefined} max={today} className={inputCls} value={endedOn} onChange={(e) => { setEndedOn(e.target.value); if (plan.startOn && e.target.value) setUsed(String(Math.min(packageDays, daysUsed(plan.startOn, e.target.value)))); }} /></label>
+        <label className="text-xs text-muted-foreground">Days used (of {packageDays}){plan.startOn && <span className="block">from {fmt(plan.startOn)}; less any paused days</span>}<input inputMode="numeric" className={inputCls} value={used} onChange={(e) => setUsed(e.target.value.replace(/\D/g, ""))} /></label>
+        <label className="text-xs text-muted-foreground">Amount paid (₹)<input inputMode="decimal" className={inputCls} value={paid} onChange={(e) => setPaid(e.target.value)} /></label>
+        <label className="text-xs text-muted-foreground">Standard daily rate (₹)<input inputMode="decimal" className={inputCls} value={daily} onChange={(e) => setDaily(e.target.value)} /></label>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-primary" checked={waive} onChange={(e) => setWaive(e.target.checked)} />Waive the notice charge</label>
+          {waive && <input className={`${inputCls} mt-1`} maxLength={500} value={waiverNote} onChange={(e) => setWaiverNote(e.target.value)} placeholder="Reason and who approved (required, logged)" />}
+        </div>
+        <div className="grid grid-cols-[110px_1fr] gap-2">
+          <label className="text-xs text-muted-foreground">Other deductions (₹)<input inputMode="decimal" className={inputCls} value={other} placeholder="0" onChange={(e) => setOther(e.target.value)} /></label>
+          <label className="text-xs text-muted-foreground">For what{(nums.other ?? 0) > 0 && " *"}<input className={inputCls} maxLength={500} value={otherNote} onChange={(e) => setOtherNote(e.target.value)} placeholder="Unpaid dues, equipment damage…" /></label>
+        </div>
+      </div>
+      {bad && <p className="text-xs text-destructive">Check the numbers: days used must be 0–{maxDays}, amounts must be numbers.</p>}
+      {r && (
+        <dl className="grid max-w-md grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+          <dt className="text-muted-foreground">Care used: {r.daysUsed} days × {rupees(nums.daily!)}</dt><dd className="text-right">{rupees(r.usedCharge)}</dd>
+          <dt className="text-muted-foreground">Notice: {r.noticeDays} days{waive && " (waived)"}</dt><dd className="text-right">{rupees(r.noticeCharge)}</dd>
+          <dt className="text-muted-foreground">Care charge{r.capped && " (capped at amount paid)"}</dt><dd className="text-right">{rupees(r.careCharge)}</dd>
+          {r.otherDeductions > 0 && <><dt className="text-muted-foreground">Other deductions</dt><dd className="text-right">{rupees(r.otherDeductions)}</dd></>}
+          <dt className="font-medium">{r.balanceDue > 0 ? "Family owes" : "Refund to family"}</dt><dd className="text-right font-medium">{rupees(r.balanceDue > 0 ? r.balanceDue : r.refund)}</dd>
+          {r.discountLost > 0 && <p className="col-span-2 text-xs text-muted-foreground">Includes {rupees(r.discountLost)} of package discount lost by ending early.</p>}
+        </dl>
+      )}
+      <div className="flex gap-2">
+        <button className={btnCls} disabled={!r || missing} onClick={save}>Record settlement</button>
+        <button className="text-xs text-muted-foreground underline" onClick={onDone}>Cancel</button>
+      </div>
+      <p className="text-xs text-muted-foreground">Once recorded, it can't be changed. Refund within 7 working days to the payer's original payment method (B6). Then advance the patient to Closure when care has ended.</p>
     </div>
   );
 }

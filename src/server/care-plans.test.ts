@@ -14,7 +14,8 @@ const ADMIN = "66666666-6666-4666-8666-666666666666";
 const staff: Staff = { id: ADMIN, name: "Test Care Manager", email: "cm@example.test", role: "admin" };
 
 import { acceptPlan, declinePlan, listPlanRows, revisePlan, savePlan, sendPlan } from "./care-plans";
-import { quoteTotals, toPaise, rupees, planMissing, priceChanges } from "@/lib/care-plan";
+import { quoteTotals, toPaise, rupees, planMissing, priceChanges, earlyEndSettlement, daysUsed, standardDailyPaise } from "@/lib/care-plan";
+import { listSettlements, settleEarlyEnd } from "./settlements";
 import { listPrices, listPublicPrices, savePrice } from "./price-list";
 
 const sql = async (t: string, p: unknown[] = []) => (await state.db!.query<Record<string, unknown>>(t, p)).rows;
@@ -131,5 +132,46 @@ describe("price list", () => {
     expect(saved!.lineItems[0]).toMatchObject({ unitPricePaise: 140000, listPricePaise: 160000 });
     expect(saved!.priceNote).toMatch(/3-month/);
     expect(saved!.totalPaise).toBe(4200000);
+  });
+});
+
+describe("package ended early (policy B4)", () => {
+  it("re-charges days used at the standard rate plus 2 days' notice, capped at what was paid", () => {
+    // 30-day package: list ₹2,000/day (₹60,000) sold at ₹48,000. Used 10 days.
+    const r = earlyEndSettlement({ packageDays: 30, daysUsed: 10, paidPaise: 4800000, standardDailyPaise: 200000, noticeWaived: false, otherDeductionsPaise: 0 });
+    expect(r).toMatchObject({ usedCharge: 2000000, noticeDays: 2, noticeCharge: 400000, careCharge: 2400000, refund: 2400000, balanceDue: 0, capped: false, discountLost: 400000 });
+    // Used 25 days: 25×2,000 + 2×2,000 = ₹54,000 > ₹48,000 paid → nothing back, nothing more owed for care.
+    expect(earlyEndSettlement({ packageDays: 30, daysUsed: 25, paidPaise: 4800000, standardDailyPaise: 200000, noticeWaived: false, otherDeductionsPaise: 0 })).toMatchObject({ careCharge: 4800000, refund: 0, balanceDue: 0, capped: true });
+    // Damage beyond the remaining balance creates an amount due.
+    expect(earlyEndSettlement({ packageDays: 30, daysUsed: 25, paidPaise: 4800000, standardDailyPaise: 200000, noticeWaived: false, otherDeductionsPaise: 300000 })).toMatchObject({ refund: 0, balanceDue: 300000 });
+    // Waived notice; notice never runs past the package end.
+    expect(earlyEndSettlement({ packageDays: 7, daysUsed: 3, paidPaise: 1000000, standardDailyPaise: 150000, noticeWaived: true, otherDeductionsPaise: 0 })).toMatchObject({ noticeDays: 0, careCharge: 450000, refund: 550000 });
+    expect(earlyEndSettlement({ packageDays: 7, daysUsed: 6, paidPaise: 1000000, standardDailyPaise: 100000, noticeWaived: false, otherDeductionsPaise: 0 }).noticeDays).toBe(1);
+    expect(daysUsed("2026-12-01", "2026-12-10")).toBe(10);
+    expect(daysUsed("2026-12-10", "2026-12-01")).toBe(0);
+    expect(standardDailyPaise([{ label: "Caregiver", qty: 30, unit: "days", unitPricePaise: 160000, priceItemId: null, listPricePaise: 200000 }], 30)).toBe(200000);
+  });
+  it("records one settlement per accepted package, with reasons for waivers and deductions; recalculated on the server", async () => {
+    const p3 = String((await sql(`insert into patients (name, age, condition, guardian_name, guardian_phone, service_line, journey_step, tier) values ('Test Early End', 79, '', 'G', '9', 'Elderly care', 5, 'T2') returning id`))[0]!["id"]);
+    const line = { label: "Caregiver — 24-hour live-in", qty: 30, unit: "days", unitPricePaise: 160000, priceItemId: null, listPricePaise: 200000 };
+    const { id } = await savePlan(staff, p3, { ...PLAN, startOn: "2026-12-01", package: "30_day", lineItems: [line], discountPaise: 0, gstPercent: 0, priceNote: "3-month commitment" });
+    const base = { carePlanId: id, endedOn: "2026-12-10", daysUsed: 10, paidPaise: 4800000, standardDailyPaise: 200000, noticeWaived: false, waiverNote: "", otherDeductionsPaise: 0, deductionNote: "" };
+    await expect(settleEarlyEnd(staff, base)).rejects.toThrow(/Only an accepted plan/);
+    await acceptPlan(staff, id, "Test G", "phone");
+    await expect(settleEarlyEnd(staff, { ...base, daysUsed: 12 })).rejects.toThrow(/days between the start/);
+    await expect(settleEarlyEnd(staff, { ...base, endedOn: "2026-11-30" })).rejects.toThrow(/before the start/);
+    await expect(settleEarlyEnd(staff, { ...base, noticeWaived: true })).rejects.toThrow(/written reason/);
+    await expect(settleEarlyEnd(staff, { ...base, otherDeductionsPaise: 50000 })).rejects.toThrow(/what the other deductions/);
+    await settleEarlyEnd(staff, { ...base, otherDeductionsPaise: 50000, deductionNote: "Unpaid equipment rent" });
+    const [saved] = (await listSettlements()).filter((x) => x.carePlanId === id);
+    expect(saved).toMatchObject({ daysUsed: 10, noticeDays: 2, careChargePaise: 2400000, otherDeductionsPaise: 50000, refundPaise: 2350000, balanceDuePaise: 0, createdBy: "Test Care Manager" });
+    await expect(settleEarlyEnd(staff, base)).rejects.toThrow(/already been settled/);
+    expect((await sql("select action from audit_events where action = 'care_plan.settled'"))).toHaveLength(1);
+  });
+  it("only applies to 7, 15 and 30-day packages", async () => {
+    const p4 = String((await sql(`insert into patients (name, age, condition, guardian_name, guardian_phone, service_line, journey_step, tier) values ('Test Monthly', 70, '', 'G', '9', 'Elderly care', 5, 'T1') returning id`))[0]!["id"]);
+    const { id } = await savePlan(staff, p4, { ...PLAN, package: "monthly", priceNote: "x" });
+    await acceptPlan(staff, id, "G", "phone");
+    await expect(settleEarlyEnd(staff, { carePlanId: id, endedOn: "2026-12-10", daysUsed: 5, paidPaise: 1, standardDailyPaise: 1, noticeWaived: false, waiverNote: "", otherDeductionsPaise: 0, deductionNote: "" })).rejects.toThrow(/packages only/);
   });
 });

@@ -8,7 +8,7 @@ export const AUDIT_ACTIONS = [
   "whatsapp.reply_sent", "whatsapp.handled",
   "patient.details_updated", "enquiry.note_added", "enquiry.follow_up_set", "care_note.created", "care_note.task_done",
   "care_plan.saved", "care_plan.sent", "care_plan.accepted", "care_plan.declined", "care_plan.revised",
-  "price_list.saved",
+  "price_list.saved", "care_plan.settled",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 export const ACTION_LABELS: Record<AuditAction, string> = {
@@ -25,7 +25,7 @@ export const ACTION_LABELS: Record<AuditAction, string> = {
   "care_note.created": "Handover / note / task added", "care_note.task_done": "Task marked done",
   "care_plan.saved": "Care plan & quote saved", "care_plan.sent": "Care plan & quote sent to family", "care_plan.accepted": "Care plan & quote accepted",
   "care_plan.declined": "Care plan & quote declined", "care_plan.revised": "Care plan revision started",
-  "price_list.saved": "Price list item saved",
+  "price_list.saved": "Price list item saved", "care_plan.settled": "Package ended early — settlement recorded",
 };
 export const AUDIT_CATEGORIES = ["sign-in", "staff", "care"] as const;
 export function auditCategory(action: AuditAction): (typeof AUDIT_CATEGORIES)[number] {
