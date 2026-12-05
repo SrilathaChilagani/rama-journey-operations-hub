@@ -176,6 +176,7 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
   website, category Medical and Health. Email/address left blank until owner's contact details.
   Display name "Rama Cares" set; number still shows to people who haven't saved it until Meta
   business verification.
+- **Automatic WhatsApp payment reminders live (ADR-028, `3407992`).** Daily 09:30 IST cron; templates approved. 180 tests pass.
 - **Invoices + due dates live (ADR-027).** Migration 015 applied. 174 tests pass.
 - **Owner to-do list:** `docs/owner-todo.md` — single list of everything waiting on the owner (keep it current).
 - **Payments ledger + settlement corrections live (ADR-026, `cb51be9`)** and package early-end settlement
@@ -317,4 +318,4 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 | 2026-12-04 | Build payments ledger (received/refunds/reversals, balance, overdue refunds, receipts; refunds admin-only) + settlement corrections (void & re-issue, admin-only) | Done — migration 014 applied (append-only guard confirmed), deployed (`cb51be9`), live check OK | ADR-026, `db/migrations/014…`, `src/server/payments.ts`, `src/routes/receipt.$id.tsx` |
 | 2026-12-04 | Build monthly invoices and due dates into the console | Done — migration 015 applied (guard + payment link confirmed), deployed | ADR-027, `db/migrations/015_invoices.sql`, `src/server/invoices.ts`, `src/routes/invoice.$id.tsx` |
 | 2026-12-04 | Keep owner action items in a to-do list (incl. fill UPI ID + bank details before the first family pays) | Done — `docs/owner-todo.md` | `docs/owner-todo.md` |
-| 2026-12-04 | Automatic WhatsApp payment reminders | Built + tested (180 tests); 3 templates submitted; CRON_SECRET + SIDs in Vercel — committed locally, NOT pushed; waiting for owner's "apply migration 016" | ADR-028, `db/migrations/016…`, `src/server/payment-reminders.ts`, `src/routes/api/cron/payment-reminders.ts`, `nitro.config.ts` |
+| 2026-12-04 | Automatic WhatsApp payment reminders | Done — migration 016 applied; deployed (`3407992`); Vercel cron registered (0 4 * * *); endpoint 401 without secret, 200 with; 3 templates **approved** | ADR-028, `db/migrations/016…`, `src/server/payment-reminders.ts`, `src/routes/api/cron/payment-reminders.ts`, `nitro.config.ts` |

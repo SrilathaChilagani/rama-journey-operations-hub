@@ -1,7 +1,7 @@
 # Rama Cares — owner's to-do list
 
 Things only the owner (or their CA / lawyer) can do. Claude Code keeps this list up to date: tick an
-item by telling Claude it's done. Newest additions are marked **new**. Last updated: 2026-12-04.
+item by telling Claude it's done. Newest additions are marked **new**. Last updated: 2026-12-04 (payment reminders).
 
 ## Before the first family pays
 - [ ] **new — Fill in the UPI ID and bank details for the invoice's "How to pay" box.** Needed whether
@@ -37,6 +37,7 @@ item by telling Claude it's done. Newest additions are marked **new**. Last upda
 - [ ] Patients: care plan & quote → Print → Send → accept (staff or family portal) → Advance.
 - [ ] Payments → Receipt; End package early → refund → Void & re-issue; Reverse a test payment.
 - [ ] Invoices: create one, apply a payment, see the stage badge and the Overview card; print it.
+- [ ] **new — Payment reminders:** issue a test invoice due today to a test family member who agreed to WhatsApp (your own number) — the 09:30 run sends the due-date WhatsApp; try "Send reminder now" and "Hold automatic reminders"; switch "Bills and payment reminders" off in the portal.
 - [ ] Handovers & tasks, Enquiries & leads (note, follow-up, mark lost).
 
 ## Later (when it makes sense)
