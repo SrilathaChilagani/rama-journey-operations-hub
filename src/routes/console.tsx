@@ -2,6 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, Badge, Card, head } from "@/components/rc/AppShell";
 import { JOURNEY, nextNurseVisitDue } from "@/lib/care-rules";
 import { fmt, useStore } from "@/lib/store";
+import { rupees } from "@/lib/care-plan";
+import { settlementStatus } from "@/lib/payments";
+import { todayIST } from "@/lib/leads";
 
 export const Route = createFileRoute("/console")({
   head: head("Overview", "Rama Cares operations overview: patients, nurse visits, incidents."),
@@ -18,6 +21,10 @@ function Index() {
   const active = s.patients.filter((p) => p.journeyStep >= 5 && p.journeyStep < 8);
   const dueVisits = active.filter((p) => p.tier && p.careStart).map((p) => ({ p, due: nextNurseVisitDue(p.tier!, p.careStart!, p.lastNurseVisit) })).sort((a, b) => +a.due - +b.due);
   const openIncidents = s.incidents.filter((i) => !i.resolved);
+  const today = todayIST();
+  const refunds = s.settlements.filter((x) => !x.voidedAt)
+    .map((x) => ({ x, st: settlementStatus(x, s.payments.filter((pm) => pm.carePlanId === x.carePlanId), today), name: s.patients.find((p) => p.id === x.patientId)?.name ?? "Patient" }))
+    .filter((r) => r.st.refundOwed > 0).sort((a, b) => a.st.refundDueBy.localeCompare(b.st.refundDueBy));
   const stats = [
     { label: "Active patients", value: active.length },
     { label: "Awaiting assessment", value: s.patients.filter((p) => p.journeyStep <= 2).length },
@@ -56,6 +63,21 @@ function Index() {
           <Link to="/incidents" className="mt-3 inline-block text-sm text-primary underline">Go to incidents</Link>
         </Card>
       </div>
+      {refunds.length > 0 && (
+        <Card className="mt-6">
+          <h2 className="font-display text-xl">Refunds due</h2>
+          <p className="mt-1 text-xs text-muted-foreground">Promised within 7 working days of the settlement (policy B6). An admin records the refund on the patient's Payments.</p>
+          <ul className="mt-3 divide-y divide-border">
+            {refunds.map(({ x, st, name }) => (
+              <li key={x.id} className="flex items-center justify-between py-3 text-sm">
+                <span>{name} · {rupees(st.refundOwed)}</span>
+                <Badge tone={st.refundOverdue ? "red" : "amber"}>{st.refundOverdue ? "Overdue since " : "Due by "}{fmt(st.refundDueBy)}</Badge>
+              </li>
+            ))}
+          </ul>
+          <Link to="/patients" className="mt-3 inline-block text-sm text-primary underline">Go to patients</Link>
+        </Card>
+      )}
       <Card className="mt-6">
         <h2 className="font-display text-xl">Client journey</h2>
         <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">

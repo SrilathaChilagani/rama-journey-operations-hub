@@ -1,10 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { AppShell, Badge, Card, btnCls, head, inputCls } from "@/components/rc/AppShell";
+import { AppShell, Badge, Card, btnCls, head, inputCls, useSignedInStaff } from "@/components/rc/AppShell";
 import { JOURNEY, REASSIGN_REASONS, TIERS, advanceBlockReason, availableCaregivers, canAssignCaregiver, careClosed, needsCaregiver, type ReassignReason, type Tier } from "@/lib/care-rules";
 import { addFamilyContact, addPatient, savePatientIntake, advancePatient, assignCaregiver, logNurseVisit, removeFamilyContact, setPatientTier, updatePatient } from "@/lib/api/console";
 import { SERVICE_LINES } from "@/lib/enquiry";
-import { acceptCarePlan, declineCarePlan, reviseCarePlan, saveCarePlan, sendCarePlan, settleCarePlan } from "@/lib/api/care-plans";
+import { acceptCarePlan, declineCarePlan, reviseCarePlan, saveCarePlan, sendCarePlan, settleCarePlan, voidCarePlanSettlement } from "@/lib/api/care-plans";
+import { addPayment, reversePaymentEntry } from "@/lib/api/payments";
+import { PAYMENT_METHODS, isReversed, ledgerTotals, settlementStatus, type PaymentMethod } from "@/lib/payments";
 import { todayIST } from "@/lib/leads";
 import { getPriceList } from "@/lib/api/price-list";
 import { ACCEPT_METHODS, GST_RATES, LINE_PRESETS, PACKAGES, PLAN_SERVICES, SHIFT_PATTERNS, PACKAGE_DAYS, EARLY_END_NOTICE_DAYS, daysUsed, earlyEndSettlement, standardDailyPaise, planMissing, priceChanges, quoteTotals, rupees, serviceLabel, toPaise, type AcceptMethod, type CarePlan, type LineItem, type PackageKey, type PlanFields, type PriceItem } from "@/lib/care-plan";
@@ -101,6 +103,7 @@ function PatientCard({ p }: { p: Patient }) {
       {closed && <p className="mt-3 text-xs text-muted-foreground">Care has closed. The care team was released and family WhatsApp updates have stopped; history is kept below.</p>}
       {p.tier && <p className="mt-2 text-xs text-muted-foreground">Supervision: {TIERS[p.tier].supervision}. Staff grade: {TIERS[p.tier].staff}.{p.careStart && ` Care started ${fmt(p.careStart)}.`}{p.lastNurseVisit && ` Last nurse visit ${fmt(p.lastNurseVisit)}.`}</p>}
       <CarePlanSection p={p} />
+      <PaymentsSection p={p} />
       <CareTeam p={p} />
       <IntakeSection p={p} />
       <FamilyAccess p={p} />
@@ -557,18 +560,42 @@ function PlanEditor({ p, plan, onDone }: { p: Patient; plan: CarePlan | null; on
 // (waivable only with a written reason), care charge capped at what was paid; dues/damage deducted.
 function EarlyEnd({ plan }: { plan: CarePlan }) {
   const s = useStore()!;
-  const settled = s.settlements.find((x) => x.carePlanId === plan.id);
+  const staff = useSignedInStaff();
+  const all = s.settlements.filter((x) => x.carePlanId === plan.id);
+  const settled = all.find((x) => !x.voidedAt);
+  const voided = all.filter((x) => x.voidedAt);
   const [open, setOpen] = useState(false);
+  const [voiding, setVoiding] = useState(false);
+  const [reason, setReason] = useState("");
+  const doVoid = async () => { if (settled && await run(() => voidCarePlanSettlement({ data: { id: settled.id, reason } }))) { setVoiding(false); setReason(""); } };
+  const history = voided.length > 0 && (
+    <ul className="mt-1 space-y-0.5 text-[11px] text-muted-foreground">{voided.map((v) => <li key={v.id}>Voided settlement of {fmt(v.createdAt)} ({v.voidReason}{v.voidedBy && ` — ${v.voidedBy}`}) · <a className="underline" href={`/settlement/${v.id}`} target="_blank" rel="noopener">view</a></li>)}</ul>
+  );
   if (settled) {
     return (
       <div className="mt-2 rounded-md border border-border bg-muted/40 p-2 text-xs">
         <p><span className="font-medium">Package ended early</span> on {fmt(settled.endedOn)} after {settled.daysUsed} of {settled.packageDays} days · care charge {rupees(settled.careChargePaise)}{settled.otherDeductionsPaise > 0 && ` · deductions ${rupees(settled.otherDeductionsPaise)}`} · {settled.balanceDuePaise > 0 ? <strong>family owes {rupees(settled.balanceDuePaise)}</strong> : <strong>refund {rupees(settled.refundPaise)}</strong>}</p>
-        <a className="text-primary underline" href={`/settlement/${settled.id}`} target="_blank" rel="noopener">Print statement</a>
+        <div className="mt-1 flex flex-wrap gap-3">
+          <a className="text-primary underline" href={`/settlement/${settled.id}`} target="_blank" rel="noopener">Print statement</a>
+          {staff?.role === "admin" && !voiding && <button className="text-muted-foreground underline" onClick={() => setVoiding(true)}>Void to correct…</button>}
+        </div>
+        {voiding && (
+          <div className="mt-2 flex flex-wrap items-end gap-2">
+            <label className="min-w-0 flex-1 text-muted-foreground">Why is it wrong? *<input className={inputCls} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Days used should be 8 — 2 hospital days missed" /></label>
+            <button className="rounded-md bg-destructive px-3 py-2 text-xs font-medium text-destructive-foreground" disabled={!reason.trim()} onClick={doVoid}>Void settlement</button>
+            <button className="underline" onClick={() => setVoiding(false)}>Cancel</button>
+            <p className="w-full text-muted-foreground">The voided statement stays on record. Then record the corrected settlement; refunds already paid are counted against it.</p>
+          </div>
+        )}
+        {history}
       </div>
     );
   }
-  return open ? <EarlyEndForm plan={plan} onDone={() => setOpen(false)} /> : (
-    <button className="mt-2 text-xs text-primary underline" onClick={() => setOpen(true)}>End package early…</button>
+  return (
+    <div className="mt-2">
+      {open ? <EarlyEndForm plan={plan} onDone={() => setOpen(false)} /> : <button className="text-xs text-primary underline" onClick={() => setOpen(true)}>{voided.length ? "Record the corrected settlement…" : "End package early…"}</button>}
+      {history}
+    </div>
   );
 }
 
@@ -578,7 +605,9 @@ function EarlyEndForm({ plan, onDone }: { plan: CarePlan; onDone: () => void }) 
   const [endedOn, setEndedOn] = useState(today);
   const maxDays = plan.startOn ? Math.min(packageDays, daysUsed(plan.startOn, endedOn)) : packageDays;
   const [used, setUsed] = useState(String(maxDays));
-  const [paid, setPaid] = useState(String(plan.totalPaise / 100));
+  const st = useStore()!;
+  const received = ledgerTotals(st.payments.filter((x) => x.carePlanId === plan.id)).received;
+  const [paid, setPaid] = useState(String((received > 0 ? received : plan.totalPaise) / 100));
   const [daily, setDaily] = useState(String(standardDailyPaise(plan.lineItems, packageDays) / 100));
   const [waive, setWaive] = useState(false);
   const [waiverNote, setWaiverNote] = useState("");
@@ -600,7 +629,7 @@ function EarlyEndForm({ plan, onDone }: { plan: CarePlan; onDone: () => void }) 
       <div className="grid gap-3 sm:grid-cols-4">
         <label className="text-xs text-muted-foreground">Last day of care<input type="date" min={plan.startOn ?? undefined} max={today} className={inputCls} value={endedOn} onChange={(e) => { setEndedOn(e.target.value); if (plan.startOn && e.target.value) setUsed(String(Math.min(packageDays, daysUsed(plan.startOn, e.target.value)))); }} /></label>
         <label className="text-xs text-muted-foreground">Days used (of {packageDays}){plan.startOn && <span className="block">from {fmt(plan.startOn)}; less any paused days</span>}<input inputMode="numeric" className={inputCls} value={used} onChange={(e) => setUsed(e.target.value.replace(/\D/g, ""))} /></label>
-        <label className="text-xs text-muted-foreground">Amount paid (₹)<input inputMode="decimal" className={inputCls} value={paid} onChange={(e) => setPaid(e.target.value)} /></label>
+        <label className="text-xs text-muted-foreground">Amount paid (₹){received > 0 ? <span className="block">received per the ledger</span> : <span className="block">no payments recorded — quote total</span>}<input inputMode="decimal" className={inputCls} value={paid} onChange={(e) => setPaid(e.target.value)} /></label>
         <label className="text-xs text-muted-foreground">Standard daily rate (₹)<input inputMode="decimal" className={inputCls} value={daily} onChange={(e) => setDaily(e.target.value)} /></label>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -629,6 +658,103 @@ function EarlyEndForm({ plan, onDone }: { plan: CarePlan; onDone: () => void }) 
         <button className="text-xs text-muted-foreground underline" onClick={onDone}>Cancel</button>
       </div>
       <p className="text-xs text-muted-foreground">Once recorded, it can't be changed. Refund within 7 working days to the payer's original payment method (B6). Then advance the patient to Closure when care has ended.</p>
+    </div>
+  );
+}
+
+const KIND_LABEL = { received: "Received", refund: "Refund", reversal: "Reversal" } as const;
+
+// Money in and out for this patient (append-only ledger) and where any settlement stands against it.
+function PaymentsSection({ p }: { p: Patient }) {
+  const s = useStore()!;
+  const staff = useSignedInStaff();
+  const admin = staff?.role === "admin";
+  const entries = s.payments.filter((x) => x.patientId === p.id);
+  const plans = s.carePlans.filter((c) => c.patientId === p.id && (c.status === "accepted" || c.status === "superseded"));
+  const [form, setForm] = useState<"received" | "refund" | null>(null);
+  const [reversing, setReversing] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+  if (plans.length === 0 && entries.length === 0) return null;
+  const t = ledgerTotals(entries);
+  const today = todayIST();
+  const statuses = s.settlements.filter((x) => x.patientId === p.id && !x.voidedAt).map((x) => ({ x, st: settlementStatus(x, entries.filter((e) => e.carePlanId === x.carePlanId), today) }));
+  const reverse = async (id: string) => { if (await run(() => reversePaymentEntry({ data: { id, reason } }))) { setReversing(null); setReason(""); } };
+  return (
+    <div className="mt-4 border-t border-border pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-sm font-medium">Payments <span className="text-xs font-normal text-muted-foreground">received {rupees(t.received)} · refunded {rupees(t.refunded)} · net {rupees(t.net)}</span></h4>
+        {!form && (
+          <div className="flex flex-wrap gap-3 text-xs">
+            <button className="text-primary underline" onClick={() => setForm("received")}>Record payment received</button>
+            {admin && <button className="text-primary underline" onClick={() => setForm("refund")}>Record refund</button>}
+          </div>
+        )}
+      </div>
+      {statuses.map(({ x, st }) => (
+        <p key={x.id} className="mt-1 text-xs">
+          {st.refundOwed > 0 && <><Badge tone={st.refundOverdue ? "red" : "amber"}>{st.refundOverdue ? "Refund overdue" : "Refund due"}</Badge> {rupees(st.refundOwed)} by {fmt(st.refundDueBy)} (settlement of {fmt(x.createdAt)}).</>}
+          {st.refundOwed === 0 && x.refundPaise > 0 && <><Badge tone="green">Refund paid</Badge> {rupees(st.refunded)}.</>}
+          {st.overRefunded > 0 && <><Badge tone="red">Over-refunded</Badge> {rupees(st.overRefunded)} more than the settlement — recover it or reverse the entry.</>}
+          {st.familyOwes > 0 && <><Badge tone="amber">Family owes</Badge> {rupees(st.familyOwes)}.</>}
+        </p>
+      ))}
+      {form && <PaymentForm p={p} kind={form} plans={plans} onDone={() => setForm(null)} />}
+      {entries.length > 0 && (
+        <ul className="mt-2 divide-y divide-border text-xs">
+          {entries.map((e) => {
+            const reversed = isReversed(e, entries);
+            return (
+              <li key={e.id} className={`flex flex-wrap items-center justify-between gap-2 py-1.5 ${reversed ? "text-muted-foreground line-through" : ""}`}>
+                <span>{fmt(e.paidOn)} · <strong className="font-medium">{KIND_LABEL[e.kind]}</strong> {e.kind === "refund" ? "−" : e.kind === "reversal" ? "↺" : "+"}{rupees(e.amountPaise)} · {PAYMENT_METHODS[e.method]} · ref {e.reference}{e.invoiceRef && ` · invoice ${e.invoiceRef}`}{e.note && ` · ${e.note}`}{e.recordedBy && ` · ${e.recordedBy}`}</span>
+                <span className="flex gap-3 no-underline">
+                  {e.kind === "received" && !reversed && <a className="text-primary underline" href={`/receipt/${e.id}`} target="_blank" rel="noopener">Receipt</a>}
+                  {admin && e.kind !== "reversal" && !reversed && reversing !== e.id && <button className="text-muted-foreground underline" onClick={() => setReversing(e.id)}>Reverse…</button>}
+                </span>
+                {reversing === e.id && (
+                  <span className="flex w-full flex-wrap items-end gap-2 no-underline">
+                    <input className={`${inputCls} max-w-sm`} maxLength={500} value={reason} onChange={(ev) => setReason(ev.target.value)} placeholder="Why? e.g. Entered twice / wrong amount" aria-label="Reason for reversal" />
+                    <button className="rounded-md bg-destructive px-3 py-2 text-xs font-medium text-destructive-foreground" disabled={!reason.trim()} onClick={() => reverse(e.id)}>Reverse entry</button>
+                    <button className="underline" onClick={() => setReversing(null)}>Cancel</button>
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="mt-1 text-[11px] text-muted-foreground">Entries can't be edited or deleted — an admin reverses a wrong entry with a reason. GST invoices are made in the accounting software; type the invoice number here.</p>
+    </div>
+  );
+}
+
+function PaymentForm({ p, kind, plans, onDone }: { p: Patient; kind: "received" | "refund"; plans: CarePlan[]; onDone: () => void }) {
+  const [f, setF] = useState({ amount: "", method: "upi" as PaymentMethod, reference: "", paidOn: todayIST(), payer: kind === "received" ? p.guardian : "", invoiceRef: "", note: "", planId: plans.find((c) => c.status === "accepted")?.id ?? "" });
+  const amount = toPaise(f.amount);
+  const save = async () => {
+    if (!amount) return;
+    const ok = await run(() => addPayment({ data: { patientId: p.id, carePlanId: f.planId || null, kind, amountPaise: amount, method: f.method, reference: f.reference, paidOn: f.paidOn, payer: f.payer, invoiceRef: f.invoiceRef, note: f.note } }));
+    if (ok) onDone();
+  };
+  return (
+    <div className="mt-2 grid gap-2 rounded-md border border-border p-3 sm:grid-cols-4">
+      <p className="text-sm font-medium sm:col-span-4">{kind === "received" ? "Payment received from the family" : "Refund paid to the family"}</p>
+      <label className="text-xs text-muted-foreground">Amount (₹) *<input inputMode="decimal" className={inputCls} value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></label>
+      <label className="text-xs text-muted-foreground">Date *<input type="date" max={todayIST()} className={inputCls} value={f.paidOn} onChange={(e) => setF({ ...f, paidOn: e.target.value })} /></label>
+      <label className="text-xs text-muted-foreground">Method
+        <select className={inputCls} value={f.method} onChange={(e) => setF({ ...f, method: e.target.value as PaymentMethod })}>{(Object.keys(PAYMENT_METHODS) as PaymentMethod[]).map((m) => <option key={m} value={m}>{PAYMENT_METHODS[m]}</option>)}</select>
+      </label>
+      <label className="text-xs text-muted-foreground">UTR / transaction ref *<input className={inputCls} maxLength={100} value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} /></label>
+      <label className="text-xs text-muted-foreground">{kind === "received" ? "Paid by" : "Paid to"}<input className={inputCls} maxLength={100} value={f.payer} onChange={(e) => setF({ ...f, payer: e.target.value })} /></label>
+      <label className="text-xs text-muted-foreground">For care plan
+        <select className={inputCls} value={f.planId} onChange={(e) => setF({ ...f, planId: e.target.value })}><option value="">Not linked</option>{plans.map((c) => <option key={c.id} value={c.id}>v{c.version} · {rupees(c.totalPaise)}{c.status === "superseded" ? " (old)" : ""}</option>)}</select>
+      </label>
+      <label className="text-xs text-muted-foreground">Invoice no.<input className={inputCls} maxLength={60} value={f.invoiceRef} onChange={(e) => setF({ ...f, invoiceRef: e.target.value })} /></label>
+      <label className="text-xs text-muted-foreground">Note<input className={inputCls} maxLength={500} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></label>
+      {amount === null && <p className="text-xs text-destructive sm:col-span-4">Enter the amount as a number.</p>}
+      <div className="flex gap-2 sm:col-span-4">
+        <button className={btnCls} disabled={!amount || f.reference.trim().length < 3} onClick={save}>{kind === "received" ? "Record payment" : "Record refund"}</button>
+        <button className="text-xs text-muted-foreground underline" onClick={onDone}>Cancel</button>
+      </div>
     </div>
   );
 }

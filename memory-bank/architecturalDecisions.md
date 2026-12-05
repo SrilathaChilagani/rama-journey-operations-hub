@@ -381,3 +381,21 @@
 - **Consequences:** Settlements are final (no edit) — a mistake needs a correcting note/refund outside
   the tool. Paused (hospital) days are subtracted by staff in "days used". Refund payment itself isn't
   tracked (no payments ledger yet).
+
+## ADR-026: Payments ledger and settlement corrections
+- **Date:** 2026-12-04 (Claude Code)
+- **Status:** Accepted (extends ADR-025)
+- **Context:** Refund payments weren't tracked and a recorded settlement couldn't be corrected.
+- **Decision:** Migration 014. `payments` = append-only ledger (DB trigger blocks update/delete):
+  kinds received / refund / reversal; UTR/transaction reference required; a reversal points at the
+  entry it cancels (once, reason required). Any staff record money received; **refunds and reversals
+  admin-only**; a refund can't exceed net received; no future dates. Rules in `src/lib/payments.ts`
+  (`effective`, `ledgerTotals`, `settlementStatus`, `addWorkingDays` Mon–Fri): refund owed = active
+  settlement refund − refunds paid for the plan; overdue after 7 working days (B6) → red badge on the
+  patient + "Refunds due" card on the Overview. Settlements: void (admin, reason) → `voided_at/by,
+  void_reason`; one active per plan (partial unique index); re-issue links `replaces_id`; statements
+  show VOID / refund already paid / still owed. Printable receipt `/receipt/$id`. Early-end form
+  pre-fills "amount paid" from the ledger. GST invoices stay in accounting software (invoice number
+  stored per payment).
+- **Consequences:** Working days ignore public holidays. No invoices/dues schedule for regular
+  monthly billing yet (B2 dues are tracked manually).

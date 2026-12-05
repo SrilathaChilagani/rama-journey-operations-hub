@@ -42,8 +42,8 @@
 - Owner prefers no yes/no confirmations — proceed and finish.
 
 ## Next Action
-- Package early-end settlement (ADR-025) LIVE 2026-12-04. Proposed next: payments ledger + settlement
-  corrections (owner asked how; awaiting go-ahead).
+- **Payments ledger + settlement corrections (ADR-026) committed locally, NOT pushed** — waiting for
+  "apply migration 014" (getConsole reads payments).
 - WhatsApp inbox LIVE. Owner to send a real WhatsApp to +91 91826 83228 and reply from /whatsapp.
 - Care plan & quote (ADR-023) + contact details LIVE 2026-12-03; owner to test on a test patient.
 - Price list + negotiated prices (ADR-024), legal name, service-page restyle LIVE 2026-12-03. Owner to

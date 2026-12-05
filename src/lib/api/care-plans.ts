@@ -6,7 +6,8 @@ import { Refusal } from "@/lib/errors";
 import { requireStaff } from "@/server/auth";
 import { acceptPlan, declinePlan, getPlan, revisePlan, savePlan, sendPlan } from "@/server/care-plans";
 import { query } from "@/server/db";
-import { getSettlement, settleEarlyEnd } from "@/server/settlements";
+import { getSettlement, settleEarlyEnd, voidSettlement } from "@/server/settlements";
+import { listPayments } from "@/server/payments";
 
 const id = z.string().uuid();
 const methods = Object.keys(ACCEPT_METHODS).filter((m) => m !== "family_portal") as [AcceptMethod, ...AcceptMethod[]];
@@ -63,5 +64,12 @@ export const getSettlementForPrint = createServerFn({ method: "POST" })
     if (!settlement) throw new Refusal("That settlement no longer exists.");
     const plan = await getPlan(settlement.carePlanId);
     const [patient] = await query<{ name: string; guardian_name: string; guardian_phone: string }>(`select name, guardian_name, guardian_phone from patients where id = $1`, [settlement.patientId]);
-    return { settlement, plan, patient: patient ? { name: patient.name, guardian: patient.guardian_name, guardianPhone: patient.guardian_phone } : null };
+    const planPayments = (await listPayments(settlement.patientId)).filter((p) => p.carePlanId === settlement.carePlanId);
+    const [replacement] = await query<{ id: string }>(`select id from plan_settlements where replaces_id = $1`, [settlement.id]);
+    return { settlement, plan, planPayments, replacedBy: replacement?.id ?? null, patient: patient ? { name: patient.name, guardian: patient.guardian_name, guardianPhone: patient.guardian_phone } : null };
   });
+
+/** Admins: void a wrong settlement so a corrected one can be recorded. */
+export const voidCarePlanSettlement = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ id, reason: z.string().trim().min(1).max(500) }))
+  .handler(async ({ data }) => { await voidSettlement(await requireStaff(), data.id, data.reason); return { ok: true as const }; });

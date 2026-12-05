@@ -167,4 +167,5 @@ export type PlanSettlement = {
   paidPaise: number; standardDailyPaise: number; noticeDays: number; usedChargePaise: number; noticeChargePaise: number;
   careChargePaise: number; otherDeductionsPaise: number; deductionNote: string; refundPaise: number; balanceDuePaise: number;
   waiverNote: string; createdBy: string | null; createdAt: string;
+  voidedAt: string | null; voidedBy: string | null; voidReason: string; replacesId: string | null;
 };
