@@ -176,6 +176,8 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
   website, category Medical and Health. Email/address left blank until owner's contact details.
   Display name "Rama Cares" set; number still shows to people who haven't saved it until Meta
   business verification.
+- **Invoices + due dates live (ADR-027).** Migration 015 applied. 174 tests pass.
+- **Owner to-do list:** `docs/owner-todo.md` — single list of everything waiting on the owner (keep it current).
 - **Payments ledger + settlement corrections live (ADR-026, `cb51be9`)** and package early-end settlement
   (ADR-025, `4ae9493`). Migrations 013–014 applied. 170 tests pass.
 - **Price list + negotiated prices live (ADR-024, `a91a9d4`):** migration 012 applied; service pages
@@ -313,4 +315,5 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 | 2026-12-04 | Accept all tightened policies (B1–B12); owner sending brief for legal review | Done — 12 suggestions accepted, brief wording updated to B1–B12. Waiting on lawyer's wording for T1–T19 + B1–B12 review; then update /terms and set `termsStatus: "approved"` | Claude Doc 7aykWBvLTcLybQoEmUwdYq |
 | 2026-12-04 | Build the package early-end re-charge into the console (B4: days used at standard daily rate, 2-day notice, capped at paid; itemised statement) | Done — migration 013 applied, deployed (`4ae9493`) | ADR-025, `db/migrations/013_plan_settlements.sql`, `src/server/settlements.ts`, `src/routes/settlement.$id.tsx` |
 | 2026-12-04 | Build payments ledger (received/refunds/reversals, balance, overdue refunds, receipts; refunds admin-only) + settlement corrections (void & re-issue, admin-only) | Done — migration 014 applied (append-only guard confirmed), deployed (`cb51be9`), live check OK | ADR-026, `db/migrations/014…`, `src/server/payments.ts`, `src/routes/receipt.$id.tsx` |
-| 2026-12-04 | Build monthly invoices and due dates into the console | Built + tested (174 tests) — committed locally, NOT pushed; waiting for owner's "apply migration 015" | ADR-027, `db/migrations/015_invoices.sql`, `src/server/invoices.ts`, `src/routes/invoice.$id.tsx` |
+| 2026-12-04 | Build monthly invoices and due dates into the console | Done — migration 015 applied (guard + payment link confirmed), deployed | ADR-027, `db/migrations/015_invoices.sql`, `src/server/invoices.ts`, `src/routes/invoice.$id.tsx` |
+| 2026-12-04 | Keep owner action items in a to-do list (incl. fill UPI ID + bank details before the first family pays) | Done — `docs/owner-todo.md` | `docs/owner-todo.md` |

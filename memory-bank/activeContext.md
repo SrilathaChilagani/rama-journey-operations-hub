@@ -42,7 +42,8 @@
 - Owner prefers no yes/no confirmations — proceed and finish.
 
 ## Next Action
-- **Invoices + due dates (ADR-027) committed locally, NOT pushed** — waiting for "apply migration 015".
+- Invoices + due dates (ADR-027) LIVE 2026-12-04.
+- **Owner's to-do list = `docs/owner-todo.md`.** Update it whenever an owner item is added or done.
 - Payments ledger + settlement corrections (ADR-026) LIVE 2026-12-04. Owner to try on a test patient
   (payment → settlement → refund → void/re-issue).
 - WhatsApp inbox LIVE. Owner to send a real WhatsApp to +91 91826 83228 and reply from /whatsapp.

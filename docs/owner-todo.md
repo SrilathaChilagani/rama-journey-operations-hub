@@ -1,0 +1,45 @@
+# Rama Cares — owner's to-do list
+
+Things only the owner (or their CA / lawyer) can do. Claude Code keeps this list up to date: tick an
+item by telling Claude it's done. Newest additions are marked **new**. Last updated: 2026-12-04.
+
+## Before the first family pays
+- [ ] **new — Fill in the UPI ID and bank details for the invoice's "How to pay" box.** Needed whether
+      or not Razorpay is added later. Give them to Claude, or set `upiId` and `bankDetails` in
+      `src/lib/site-config.ts` (e.g. `ramacares@okhdfcbank`; `TRICON CODE PRIVATE LIMITED · A/c … · IFSC …`).
+- [ ] **With the CA: invoice details** — GSTIN, SAC code and registered address (`gstin`, `sacCode`,
+      `invoiceAddress` in `site-config.ts`), and confirm whether console invoices can be the official GST
+      tax invoices or tax invoices stay in accounting software.
+- [ ] **Add your standard prices** — Console → Price list; tick "Show on the website" for public ones.
+
+## Legal
+- [ ] **Share the lawyer brief** ("Rama Cares — Terms of service: brief for legal review",
+      https://claude.ai/artifact/7aykWBvLTcLybQoEmUwdYq) with the lawyer via its Share menu.
+- [ ] **Send Claude the lawyer's approved wording** for T1–T19 and any changes to B1–B12 → Claude updates
+      `/terms`, removes the draft notice and links it from the footer, quote and portal.
+- [ ] Work through the rest of `docs/compliance-checklist.md` (registrations, nurse/caregiver checks,
+      breach plan, retention periods, insurance).
+
+## Accounts and settings
+- [ ] **Anthropic credit for the SOP assistant** — console.anthropic.com → Plans & Billing (the key is
+      already set; the assistant answers once there's credit). Then tell Claude to test it.
+- [ ] **Twilio Console (RamaCares account)** — low-balance alert / auto-recharge (Admin → Account billing);
+      SMS geo permissions: India + countries where families live, others off.
+- [ ] **Sentry** — revoke both `rama-cares-setup` personal tokens; resolve the two test issues.
+- [ ] **WhatsApp Business app on +91 63006 32863** — profile name Rama Cares, Medical & Health,
+      ramacares.in, logo from ramacares.in/whatsapp-profile.png, greeting and away messages.
+- [ ] **Meta** — check in a few days that the WhatsApp messaging limit rose above 250/day and chats show
+      "Rama Cares" (or ask Claude to "check WhatsApp sender").
+
+## Try it once (test patient)
+- [ ] Send a real WhatsApp to +91 91826 83228 and reply from Console → WhatsApp inbox.
+- [ ] Caregivers: add two, reassign one with a reason, mark one Left.
+- [ ] Patients: care plan & quote → Print → Send → accept (staff or family portal) → Advance.
+- [ ] Payments → Receipt; End package early → refund → Void & re-issue; Reverse a test payment.
+- [ ] Invoices: create one, apply a payment, see the stage badge and the Overview card; print it.
+- [ ] Handovers & tasks, Enquiries & leads (note, follow-up, mark lost).
+
+## Later (when it makes sense)
+- [ ] **Razorpay** — once the terms are approved and you have families abroad or 20–30+ payments a month.
+      Its KYC (company PAN, GST, incorporation, company bank account) takes a few days, so it can start early.
+- [ ] Prices and caregiver pay (still `[TO SET]`).

@@ -119,3 +119,8 @@ typecheck `npx tsc --noEmit`.
 - **Local testing gotcha:** the Vite/Nitro dev server reads `.env.local` itself. To run with fake
   providers, park `.env.local`, export a scratchpad test env, run `npx vite dev`, then restore
   `.env.local` immediately.
+
+## Owner to-do list
+- `docs/owner-todo.md` holds every action waiting on the owner (accounts, settings, legal, test runs). Add items there
+  when something needs the owner; tick them when the owner says done. Compliance detail stays in
+  `docs/compliance-checklist.md`.
