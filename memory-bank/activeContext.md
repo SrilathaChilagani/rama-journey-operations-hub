@@ -42,7 +42,7 @@
 - Owner prefers no yes/no confirmations — proceed and finish.
 
 ## Next Action
-- New-invoice WhatsApp LIVE 2026-12-04 (migration 017). Check `rama_invoice_new` approval if still pending.
+- New-invoice WhatsApp LIVE 2026-12-04 (migration 017). All 8 WhatsApp templates approved (checked 2026-12-04 20:27 CST).
 - Payment reminders (ADR-028) LIVE 2026-12-04; cron registered, templates approved.
 - Invoices + due dates (ADR-027) LIVE 2026-12-04.
 - **Owner's to-do list = `docs/owner-todo.md`.** Update it whenever an owner item is added or done.
