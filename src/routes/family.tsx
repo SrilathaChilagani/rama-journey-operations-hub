@@ -543,6 +543,9 @@ function Prefs({ patientId, initial }: { patientId: string; initial: FamilyView[
         <label className="flex items-center justify-between gap-3">Incident alerts
           <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={prefs.incidents} onChange={(e) => change({ ...prefs, incidents: e.target.checked })} />
         </label>
+        <label className="flex items-center justify-between gap-3">Bills and payment reminders
+          <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={prefs.billing} onChange={(e) => change({ ...prefs, billing: e.target.checked })} />
+        </label>
         {saved && <p role="status" className="text-xs text-primary">Saved.</p>}
       </div>
     </div>

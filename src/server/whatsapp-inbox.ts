@@ -50,7 +50,7 @@ export async function handleInbound(request: Request, env: Env = process.env): P
   const keyword = updatesKeyword(body);
   if (keyword && contacts.length) {
     const on = keyword === "start";
-    await query(`update family_contacts set notify_daily = $2, notify_incidents = $2 where phone = $1 and active`, [phone, on]);
+    await query(`update family_contacts set notify_daily = $2, notify_incidents = $2, notify_billing = $2 where phone = $1 and active`, [phone, on]);
     const text = on ? START_CONFIRMATION : STOP_CONFIRMATION;
     const r = await sendWhatsAppText(phone, text, env);
     await query(

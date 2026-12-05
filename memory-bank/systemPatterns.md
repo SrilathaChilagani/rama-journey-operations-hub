@@ -124,3 +124,7 @@ typecheck `npx tsc --noEmit`.
 - `docs/owner-todo.md` holds every action waiting on the owner (accounts, settings, legal, test runs). Add items there
   when something needs the owner; tick them when the owner says done. Compliance detail stays in
   `docs/compliance-checklist.md`.
+
+## Scheduled jobs
+- Vercel Cron is declared in root `nitro.config.ts` (`vercel.config.crons`) — Lovable's `defineConfig` doesn't expose it.
+  Cron routes live under `src/routes/api/cron/` and require `Authorization: Bearer $CRON_SECRET`.

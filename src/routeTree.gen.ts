@@ -31,6 +31,7 @@ import { Route as PlanIdRouteImport } from './routes/plan.$id'
 import { Route as ReceiptIdRouteImport } from './routes/receipt.$id'
 import { Route as ServicesSlugRouteImport } from './routes/services.$slug'
 import { Route as SettlementIdRouteImport } from './routes/settlement.$id'
+import { Route as ApiCronPaymentRemindersRouteImport } from './routes/api/cron/payment-reminders'
 import { Route as ApiWhatsappInboundRouteImport } from './routes/api/whatsapp/inbound'
 
 const IndexRoute = IndexRouteImport.update({
@@ -143,6 +144,11 @@ const SettlementIdRoute = SettlementIdRouteImport.update({
   path: '/settlement/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCronPaymentRemindersRoute = ApiCronPaymentRemindersRouteImport.update({
+  id: '/api/cron/payment-reminders',
+  path: '/api/cron/payment-reminders',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiWhatsappInboundRoute = ApiWhatsappInboundRouteImport.update({
   id: '/api/whatsapp/inbound',
   path: '/api/whatsapp/inbound',
@@ -172,6 +178,7 @@ export interface FileRoutesByFullPath {
   '/receipt/$id': typeof ReceiptIdRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/settlement/$id': typeof SettlementIdRoute
+  '/api/cron/payment-reminders': typeof ApiCronPaymentRemindersRoute
   '/api/whatsapp/inbound': typeof ApiWhatsappInboundRoute
 }
 export interface FileRoutesByTo {
@@ -197,6 +204,7 @@ export interface FileRoutesByTo {
   '/receipt/$id': typeof ReceiptIdRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/settlement/$id': typeof SettlementIdRoute
+  '/api/cron/payment-reminders': typeof ApiCronPaymentRemindersRoute
   '/api/whatsapp/inbound': typeof ApiWhatsappInboundRoute
 }
 export interface FileRoutesById {
@@ -223,6 +231,7 @@ export interface FileRoutesById {
   '/receipt/$id': typeof ReceiptIdRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/settlement/$id': typeof SettlementIdRoute
+  '/api/cron/payment-reminders': typeof ApiCronPaymentRemindersRoute
   '/api/whatsapp/inbound': typeof ApiWhatsappInboundRoute
 }
 export interface FileRouteTypes {
@@ -250,6 +259,7 @@ export interface FileRouteTypes {
     | '/receipt/$id'
     | '/services/$slug'
     | '/settlement/$id'
+    | '/api/cron/payment-reminders'
     | '/api/whatsapp/inbound'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -275,6 +285,7 @@ export interface FileRouteTypes {
     | '/receipt/$id'
     | '/services/$slug'
     | '/settlement/$id'
+    | '/api/cron/payment-reminders'
     | '/api/whatsapp/inbound'
   id:
     | '__root__'
@@ -300,6 +311,7 @@ export interface FileRouteTypes {
     | '/receipt/$id'
     | '/services/$slug'
     | '/settlement/$id'
+    | '/api/cron/payment-reminders'
     | '/api/whatsapp/inbound'
   fileRoutesById: FileRoutesById
 }
@@ -326,6 +338,7 @@ export interface RootRouteChildren {
   ReceiptIdRoute: typeof ReceiptIdRoute
   ServicesSlugRoute: typeof ServicesSlugRoute
   SettlementIdRoute: typeof SettlementIdRoute
+  ApiCronPaymentRemindersRoute: typeof ApiCronPaymentRemindersRoute
   ApiWhatsappInboundRoute: typeof ApiWhatsappInboundRoute
 }
 
@@ -485,6 +498,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettlementIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/cron/payment-reminders': {
+      id: '/api/cron/payment-reminders'
+      path: '/api/cron/payment-reminders'
+      fullPath: '/api/cron/payment-reminders'
+      preLoaderRoute: typeof ApiCronPaymentRemindersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/whatsapp/inbound': {
       id: '/api/whatsapp/inbound'
       path: '/api/whatsapp/inbound'
@@ -518,6 +538,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReceiptIdRoute: ReceiptIdRoute,
   ServicesSlugRoute: ServicesSlugRoute,
   SettlementIdRoute: SettlementIdRoute,
+  ApiCronPaymentRemindersRoute: ApiCronPaymentRemindersRoute,
   ApiWhatsappInboundRoute: ApiWhatsappInboundRoute,
 }
 export const routeTree = rootRouteImport

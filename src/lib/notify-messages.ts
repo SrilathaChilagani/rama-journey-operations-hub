@@ -95,3 +95,44 @@ export function dailyReportMessage(l: {
     },
   };
 }
+
+// ---- Payment reminders (policy B2) ----
+const inr = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+const dayIN = (d: string) => new Date(`${d.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+export function paymentDueMessage(i: { number: string; patientName: string; balancePaise: number; dueOn: string }): Message {
+  return {
+    subject: `Invoice ${i.number} due ${dayIN(i.dueOn)}`,
+    body: `Hello from Rama Cares. Invoice ${i.number} for ${i.patientName}'s care, ${inr(i.balancePaise)}, is due on ${dayIN(i.dueOn)}. Payment details are on your invoice; please quote the invoice number. If you have already paid, kindly send us the transaction reference. Thank you.`,
+    wa: { template: "rama_payment_due", params: [waParam(i.number), waParam(i.patientName), inr(i.balancePaise), dayIN(i.dueOn)] },
+  };
+}
+
+export function paymentOverdueMessage(i: { number: string; patientName: string; balancePaise: number; dueOn: string }, phone: string): Message {
+  return {
+    subject: `Invoice ${i.number} overdue`,
+    body: `Rama Cares payment reminder: invoice ${i.number} for ${i.patientName}'s care has a balance of ${inr(i.balancePaise)}, which was due on ${dayIN(i.dueOn)}. Please pay at your earliest convenience and send us the transaction reference. Questions? Call us on ${phone} at any time.`,
+    wa: { template: "rama_payment_overdue", params: [waParam(i.number), waParam(i.patientName), inr(i.balancePaise), dayIN(i.dueOn), waParam(phone, "our office")] },
+  };
+}
+
+export function pauseNoticeMessage(i: { number: string; patientName: string; balancePaise: number; daysOverdue: number; pauseOn: string }, phone: string): Message {
+  return {
+    subject: `Notice: care pauses ${dayIN(i.pauseOn)} unless invoice ${i.number} is paid`,
+    body: `Important notice from Rama Cares: invoice ${i.number} for ${i.patientName}'s care has a balance of ${inr(i.balancePaise)}, now ${i.daysOverdue} days overdue. As per our payment policy, care will pause on ${dayIN(i.pauseOn)} unless it is paid. Our Care Manager will arrange a safe handover with you. Please call us on ${phone} today.`,
+    wa: { template: "rama_pause_notice", params: [waParam(i.number), waParam(i.patientName), inr(i.balancePaise), String(i.daysOverdue), dayIN(i.pauseOn), waParam(phone, "our office")] },
+  };
+}
+
+/** Staff email: invoices that need a call (day 3) or a pause decision (day 7). */
+export function billingStaffAlert(items: { patientName: string; number: string; balancePaise: number; daysOverdue: number; action: "call" | "pause" }[], consoleUrl: string): Message {
+  return {
+    subject: `Overdue invoices: ${items.length} need action today`,
+    body: [
+      "Rama Cares — overdue invoices (policy B2)",
+      ...items.map((x) => `• ${x.patientName} · ${x.number} · ${inr(x.balancePaise)} · ${x.daysOverdue} days overdue → ${x.action === "call" ? "call the family today" : "decide on the 48-hour pause notice (send it from the console)"}`),
+      "",
+      consoleUrl ? `Open: ${consoleUrl}/patients` : null,
+    ].filter((l) => l !== null).join("\n"),
+  };
+}

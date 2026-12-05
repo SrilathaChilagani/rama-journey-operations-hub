@@ -7,7 +7,8 @@ import { SERVICE_LINES } from "@/lib/enquiry";
 import { acceptCarePlan, declineCarePlan, reviseCarePlan, saveCarePlan, sendCarePlan, settleCarePlan, voidCarePlanSettlement } from "@/lib/api/care-plans";
 import { addPayment, reversePaymentEntry } from "@/lib/api/payments";
 import { cancelInvoiceFn, issueInvoice } from "@/lib/api/invoices";
-import { INVOICE_DUE_DAYS, STAGE_LABEL, addDays, invoiceStatus, invoiceTotals, lateInLastSixMonths, type Invoice, type InvoiceStage } from "@/lib/invoices";
+import { holdReminders, pauseNotice, remindNow } from "@/lib/api/reminders";
+import { INVOICE_DUE_DAYS, REMINDER_LABEL, STAGE_LABEL, addDays, billingHoldActive, invoiceStatus, invoiceTotals, lateInLastSixMonths, type Invoice, type InvoiceStage } from "@/lib/invoices";
 import { PAYMENT_METHODS, isReversed, ledgerTotals, settlementStatus, type PaymentMethod } from "@/lib/payments";
 import { todayIST } from "@/lib/leads";
 import { getPriceList } from "@/lib/api/price-list";
@@ -794,6 +795,7 @@ function InvoicesSection({ p }: { p: Patient }) {
         {plan && !creating && <button className="text-xs text-primary underline" onClick={() => setCreating(true)}>Create invoice</button>}
       </div>
       {late >= 2 && <p className="mt-1 text-xs"><Badge tone="red">{late} late payments in 6 months</Badge> Move this family to paying 14 days in advance (policy B2).</p>}
+      {invoices.length > 0 && <ReminderHold p={p} />}
       {creating && plan && <InvoiceForm p={p} plan={plan} existing={invoices} onDone={() => setCreating(false)} />}
       {invoices.length > 0 && (
         <ul className="mt-2 divide-y divide-border text-xs">
@@ -807,6 +809,7 @@ function InvoicesSection({ p }: { p: Patient }) {
                   <a className="text-primary underline" href={`/invoice/${i.id}`} target="_blank" rel="noopener">Print</a>
                   {staff?.role === "admin" && i.status === "issued" && cancelling !== i.id && <button className="text-muted-foreground underline" onClick={() => setCancelling(i.id)}>Cancel…</button>}
                 </span>
+                {i.status === "issued" && st.balance > 0 && <InvoiceReminders invoiceId={i.id} daysOverdue={st.daysOverdue} />}
                 {cancelling === i.id && (
                   <span className="flex w-full flex-wrap items-end gap-2">
                     <input className={`${inputCls} max-w-sm`} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why? e.g. Wrong number of days — re-issued" aria-label="Reason for cancelling" />
@@ -819,7 +822,7 @@ function InvoicesSection({ p }: { p: Patient }) {
           })}
         </ul>
       )}
-      <p className="mt-1 text-[11px] text-muted-foreground">Due {INVOICE_DUE_DAYS} days after the invoice date. Overdue: reminder → call on day 3 → 48 h pause notice from day 7 (B2). Issued invoices can't be edited — an admin cancels with a reason and you issue a new one.</p>
+      <p className="mt-1 text-[11px] text-muted-foreground">Due {INVOICE_DUE_DAYS} days after the invoice date. Automatic WhatsApp reminders (09:30 daily, to family members who agreed to WhatsApp): on the due date, day 1 and day 3 overdue; staff are emailed to call on day 3 and to decide on the 48 h pause notice from day 7 (B2). Issued invoices can't be edited — an admin cancels with a reason and you issue a new one.</p>
     </div>
   );
 }
@@ -907,4 +910,53 @@ function InvoiceForm({ p, plan, existing, onDone }: { p: Patient; plan: CarePlan
       <p className="text-xs text-muted-foreground">Once issued it gets the next invoice number and can't be edited.</p>
     </div>
   );
+}
+
+// Reminders sent for one unpaid invoice, plus "send now" and the human-sent 48 h pause notice.
+function InvoiceReminders({ invoiceId, daysOverdue }: { invoiceId: string; daysOverdue: number }) {
+  const s = useStore()!;
+  const sent = s.reminders.filter((r) => r.invoiceId === invoiceId);
+  const noticeSent = sent.some((r) => r.kind === "pause_notice");
+  const [confirmPause, setConfirmPause] = useState(false);
+  return (
+    <span className="block w-full pl-2 text-[11px] text-muted-foreground">
+      {sent.length > 0 && <span className="block">{sent.map((r) => `${REMINDER_LABEL[r.kind]} ${fmt(r.sentAt)}${r.sentBy ? ` by ${r.sentBy}` : ""}${r.kind !== "pause_staff_alert" ? ` (${r.recipients} sent)` : ""}`).join(" · ")}</span>}
+      <span className="mt-0.5 flex flex-wrap gap-3">
+        <button className="text-primary underline" onClick={() => run(() => remindNow({ data: { invoiceId } }))}>Send reminder now</button>
+        {daysOverdue >= 7 && !noticeSent && !confirmPause && <button className="font-medium text-destructive underline" onClick={() => setConfirmPause(true)}>Send 48 h pause notice…</button>}
+        {noticeSent && <span className="font-medium text-destructive">Pause notice sent — arrange a safe handover if unpaid by the date given.</span>}
+      </span>
+      {confirmPause && (
+        <span className="mt-1 block rounded-md border border-destructive/40 bg-destructive/5 p-2 text-foreground">
+          This WhatsApp tells the family that care will pause in 48 hours unless the balance is paid. Send it only after the day-3 call, and if there's no agreed extension or hospital stay (otherwise use Hold reminders).
+          <span className="mt-1 flex gap-3">
+            <button className="rounded-md bg-destructive px-3 py-1.5 text-xs font-medium text-destructive-foreground" onClick={async () => { if (await run(() => pauseNotice({ data: { invoiceId } }))) setConfirmPause(false); }}>Send pause notice</button>
+            <button className="underline" onClick={() => setConfirmPause(false)}>Cancel</button>
+          </span>
+        </span>
+      )}
+    </span>
+  );
+}
+
+// Hold automatic reminders for this family until a date (hospital stay, agreed extension), with a reason.
+function ReminderHold({ p }: { p: Patient }) {
+  const today = todayIST();
+  const active = billingHoldActive(p, today);
+  const [open, setOpen] = useState(false);
+  const [until, setUntil] = useState(addDays(today, 7));
+  const [reason, setReason] = useState("");
+  if (active) {
+    return (
+      <p className="mt-1 text-xs"><Badge tone="amber">Reminders on hold</Badge> until {fmt(p.billingHoldUntil!)} — {p.billingHoldReason} <button className="ml-2 text-primary underline" onClick={() => run(() => holdReminders({ data: { patientId: p.id, until: null, reason: "" } }))}>Resume reminders</button></p>
+    );
+  }
+  return open ? (
+    <div className="mt-1 flex flex-wrap items-end gap-2 text-xs">
+      <label className="text-muted-foreground">Hold until<input type="date" min={today} className={inputCls} value={until} onChange={(e) => setUntil(e.target.value)} /></label>
+      <label className="min-w-0 flex-1 text-muted-foreground">Why *<input className={inputCls} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Patient in hospital; family asked to pay on the 10th (agreed by Pavan)" /></label>
+      <button className={btnCls} disabled={!reason.trim() || !until} onClick={async () => { if (await run(() => holdReminders({ data: { patientId: p.id, until, reason } }))) { setOpen(false); setReason(""); } }}>Hold reminders</button>
+      <button className="underline" onClick={() => setOpen(false)}>Cancel</button>
+    </div>
+  ) : <button className="mt-1 text-xs text-muted-foreground underline" onClick={() => setOpen(true)}>Hold automatic reminders…</button>;
 }

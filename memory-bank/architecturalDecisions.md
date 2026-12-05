@@ -418,3 +418,23 @@
   auditedQuery), `invoice.cancelled`.
 - **Consequences:** Whether these serve as GST tax invoices is for the CA (format, numbering, SAC).
   No automatic monthly generation or reminders sent to families yet (staff create and follow up).
+
+## ADR-028: Automatic WhatsApp payment reminders (policy B2)
+- **Date:** 2026-12-04 (Claude Code)
+- **Status:** Accepted (extends ADR-027)
+- **Decision:** Migration 016: `invoice_reminders` (kind due / overdue_1 / overdue_3 / pause_staff_alert
+  / pause_notice / manual; automatic kinds unique per invoice), `family_contacts.notify_billing`
+  (portal switch; STOP/START toggles it), `patients.billing_hold_until/_reason`, notification kind
+  `payment_reminder`. Daily Vercel Cron 04:00 UTC (09:30 IST) → `GET /api/cron/payment-reminders`
+  (Bearer `CRON_SECRET`, timing-safe) → `runPaymentReminders()`: rule `nextAutomaticReminder()` in
+  `src/lib/invoices.ts` — due date, day 1, day 3 WhatsApp to consented contacts with billing on
+  (`notifyBilling`, still sent after closure); day 3 and no-contact cases email staff to call; day 7
+  emails staff that a pause notice is due — **the 48 h pause notice itself is only sent by a person**
+  (`sendPauseNotice`, once, ≥7 days). Missed days catch up to the current step only. A failed send isn't
+  recorded (retries next day); no consented contact is recorded (no daily retry) with a staff call.
+  "Send reminder now" max once per 24 h. Holds skip a patient until a date (reason required). Cron is
+  declared in root `nitro.config.ts` (`vercel.config.crons`), since Lovable's config wrapper doesn't
+  expose it. Templates `rama_payment_due`, `rama_payment_overdue`, `rama_pause_notice` (UTILITY)
+  submitted 2026-12-04; SIDs in `.env.local` + Vercel.
+- **Consequences:** Until Meta approves the templates, family reminders fail and retry daily (visible
+  in Notifications). Vercel Hobby crons run once a day at an approximate time within the hour.

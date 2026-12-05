@@ -8,7 +8,7 @@ export const AUDIT_ACTIONS = [
   "whatsapp.reply_sent", "whatsapp.handled",
   "patient.details_updated", "enquiry.note_added", "enquiry.follow_up_set", "care_note.created", "care_note.task_done",
   "care_plan.saved", "care_plan.sent", "care_plan.accepted", "care_plan.declined", "care_plan.revised",
-  "price_list.saved", "care_plan.settled", "care_plan.settlement_voided", "payment.received", "payment.refund", "payment.reversed", "invoice.issued", "invoice.cancelled",
+  "price_list.saved", "care_plan.settled", "care_plan.settlement_voided", "payment.received", "payment.refund", "payment.reversed", "invoice.issued", "invoice.cancelled", "invoice.reminder_sent", "invoice.pause_notice_sent", "patient.billing_hold",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 export const ACTION_LABELS: Record<AuditAction, string> = {
@@ -28,6 +28,7 @@ export const ACTION_LABELS: Record<AuditAction, string> = {
   "price_list.saved": "Price list item saved", "care_plan.settled": "Package ended early — settlement recorded",
   "care_plan.settlement_voided": "Settlement voided (to be re-issued)", "payment.received": "Payment received recorded", "payment.refund": "Refund recorded",
   "payment.reversed": "Payment entry reversed", "invoice.issued": "Invoice issued", "invoice.cancelled": "Invoice cancelled",
+  "invoice.reminder_sent": "Payment reminder sent by staff", "invoice.pause_notice_sent": "48-hour pause notice sent", "patient.billing_hold": "Payment reminders held or resumed",
 };
 export const AUDIT_CATEGORIES = ["sign-in", "staff", "care"] as const;
 export function auditCategory(action: AuditAction): (typeof AUDIT_CATEGORIES)[number] {

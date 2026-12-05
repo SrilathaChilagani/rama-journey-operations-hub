@@ -18,6 +18,7 @@ import { listPlanRows } from "@/server/care-plans";
 import { listSettlements } from "@/server/settlements";
 import { listPayments } from "@/server/payments";
 import { listInvoices } from "@/server/invoices";
+import { listReminders } from "@/server/payment-reminders";
 
 const id = z.string().uuid();
 const text = (max: number) => z.string().trim().max(max);
@@ -34,7 +35,7 @@ type PatientFull = {
   id: string; name: string; age: number; condition: string; guardian_name: string; guardian_phone: string;
   service_line: (typeof SERVICE_LINES)[number]; journey_step: number; tier: Tier | null;
   caregiver_id: string | null; backup_id: string | null; care_start: Ts; last_nurse_visit: Ts;
-  intake: unknown; intake_completed_at: Ts;
+  intake: unknown; intake_completed_at: Ts; billing_hold_until: string | null; billing_hold_reason: string;
 };
 type ShiftRow = { id: string; patient_id: string; caregiver_id: string | null; logged_at: Ts; bp: string; spo2: string; meals: string; meds: string; mood: string; notes: string };
 type IncidentRow = { id: string; patient_id: string; severity: "Red" | "Amber" | "Green"; kind: string; description: string; occurred_at: Ts; resolved_at: Ts };
@@ -43,11 +44,12 @@ type ContactRow = { id: string; patient_id: string; name: string; relationship: 
 
 export const getConsole = createServerFn({ method: "GET" }).handler(async (): Promise<ConsoleState> => {
   await requireStaff();
-  const [caregivers, patients, shifts, incidents, complaints, contacts, assignments, plans, settlements, payments, invoices] = await Promise.all([
+  const [caregivers, patients, shifts, incidents, complaints, contacts, assignments, plans, settlements, payments, invoices, reminders] = await Promise.all([
     query<CaregiverRow>(`select id, name, cadre, languages, status, left_at from caregivers order by created_at`),
     query<PatientFull>(
       `select id, name, age, condition, guardian_name, guardian_phone, service_line, journey_step, tier,
               caregiver_id, backup_id, care_start, last_nurse_visit,
+              (to_jsonb(p) ->> 'billing_hold_until') as billing_hold_until, coalesce(to_jsonb(p) ->> 'billing_hold_reason', '') as billing_hold_reason,
               -- via to_jsonb so the console keeps working before migration 008 adds these columns
               to_jsonb(p) -> 'intake' as intake, (to_jsonb(p) ->> 'intake_completed_at')::timestamptz as intake_completed_at
          from patients p order by created_at`,
@@ -76,6 +78,7 @@ export const getConsole = createServerFn({ method: "GET" }).handler(async (): Pr
     listSettlements(),
     listPayments(),
     listInvoices(),
+    listReminders(),
   ]);
   return {
     caregivers: caregivers.map((c) => ({ id: c.id, name: c.name, cadre: c.cadre, languages: c.languages, status: c.status, leftAt: iso(c.left_at) })),
@@ -87,6 +90,7 @@ export const getConsole = createServerFn({ method: "GET" }).handler(async (): Pr
     settlements,
     payments,
     invoices,
+    reminders,
     patients: patients.map((p) => ({
       id: p.id, name: p.name, age: Number(p.age), condition: p.condition, guardian: p.guardian_name,
       guardianPhone: p.guardian_phone, serviceLine: p.service_line, journeyStep: Number(p.journey_step),
@@ -94,6 +98,7 @@ export const getConsole = createServerFn({ method: "GET" }).handler(async (): Pr
       careStart: iso(p.care_start), lastNurseVisit: iso(p.last_nurse_visit),
       intake: p.intake ? intakeSchema.parse(p.intake) : null, intakeCompletedAt: iso(p.intake_completed_at),
       carePlanAccepted: plans.some((c) => c.patientId === p.id && c.status === "accepted"),
+      billingHoldUntil: p.billing_hold_until, billingHoldReason: p.billing_hold_reason,
     })),
     shifts: shifts.map((l) => ({
       id: l.id, patientId: l.patient_id, caregiverId: l.caregiver_id ?? "", date: iso(l.logged_at) ?? "",

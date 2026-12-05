@@ -31,6 +31,24 @@ export const WA_TEMPLATES = {
       "You can see all reports at {{8}} at any time.",
     example: ["Gopal Rao", "27 Nov", "BP 128/82, Oxygen 97%", "3 meals, 1.5 L water", "All given on time", "Cheerful", "Walked twice with support", "https://ramacares.in/family"],
   },
+  rama_payment_due: {
+    text:
+      "Hello from Rama Cares. Invoice {{1}} for {{2}}'s care, {{3}}, is due on {{4}}.\n\n" +
+      "Payment details are on your invoice; please quote the invoice number. If you have already paid, kindly send us the transaction reference. Thank you.",
+    example: ["RC/26-27/0004", "Gopal Rao", "₹46,500", "4 Dec 2026"],
+  },
+  rama_payment_overdue: {
+    text:
+      "Rama Cares payment reminder: invoice {{1}} for {{2}}'s care has a balance of {{3}}, which was due on {{4}}.\n\n" +
+      "Please pay at your earliest convenience and send us the transaction reference. Questions? Call us on {{5}} at any time.",
+    example: ["RC/26-27/0004", "Gopal Rao", "₹46,500", "4 Dec 2026", "+91 91826 83228"],
+  },
+  rama_pause_notice: {
+    text:
+      "Important notice from Rama Cares: invoice {{1}} for {{2}}'s care has a balance of {{3}}, now {{4}} days overdue.\n\n" +
+      "As per our payment policy, care will pause on {{5}} unless it is paid. Our Care Manager will arrange a safe handover with you. Please call us on {{6}} today.",
+    example: ["RC/26-27/0004", "Gopal Rao", "₹46,500", "7", "13 Dec 2026", "+91 91826 83228"],
+  },
 } as const;
 
 /** Meta rejects empty values, line breaks, tabs and 4+ spaces in a filled variable. */

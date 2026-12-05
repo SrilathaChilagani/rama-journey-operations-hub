@@ -11,7 +11,7 @@ import type { Message } from "@/lib/notify-messages";
 import { reportError } from "@/lib/sentry";
 import { query } from "./db";
 
-export type Kind = "enquiry_new" | "concern_new" | "incident_family" | "daily_report" | "whatsapp_in" | "plan_accepted";
+export type Kind = "enquiry_new" | "concern_new" | "incident_family" | "daily_report" | "whatsapp_in" | "plan_accepted" | "payment_reminder";
 type Env = Record<string, string | undefined>;
 type Fetch = typeof fetch;
 const TIMEOUT_MS = 8000;
@@ -139,8 +139,8 @@ export async function sendEmail(to: string, msg: Message, env: Env = process.env
 
 type Target = { channel: "whatsapp" | "email"; to: string };
 
-async function deliver(kind: Kind, targets: Target[], msg: Message, patientId: string | null) {
-  await Promise.all(targets.map(async (t) => {
+async function deliver(kind: Kind, targets: Target[], msg: Message, patientId: string | null): Promise<SendResult[]> {
+  return Promise.all(targets.map(async (t) => {
     const [row] = await query<{ id: string }>(
       `insert into notifications (kind, channel, recipient, subject, body, patient_id) values ($1, $2, $3, $4, $5, $6) returning id`,
       [kind, t.channel, t.to, msg.subject, msg.body, patientId],
@@ -150,6 +150,7 @@ async function deliver(kind: Kind, targets: Target[], msg: Message, patientId: s
       `update notifications set status = $2, error = $3, provider_id = $4, sent_at = case when $2 = 'sent' then now() end where id = $1`,
       [row!.id, r.ok ? "sent" : r.skipped ? "skipped" : "failed", r.ok ? null : r.error, r.ok ? r.id : null],
     );
+    return r;
   }));
 }
 
@@ -172,7 +173,7 @@ export function staffTargets(env: Env = process.env): Target[] {
 
 /** `channels` limits the alert, e.g. email only when no approved WhatsApp template exists for it. */
 export const notifyStaff = (kind: Kind, msg: Message, patientId: string | null = null, channels?: Target["channel"][]) =>
-  safely(() => deliver(kind, staffTargets().filter((t) => !channels || channels.includes(t.channel)), msg, patientId));
+  safely(async () => { await deliver(kind, staffTargets().filter((t) => !channels || channels.includes(t.channel)), msg, patientId); });
 
 /** Family contacts who signed in, consented, and kept this kind of message switched on. */
 export const notifyFamily = (kind: "incident_family" | "daily_report", patientId: string, msg: Message) =>
@@ -186,3 +187,20 @@ export const notifyFamily = (kind: "incident_family" | "daily_report", patientId
     );
     await deliver(kind, contacts.map((c) => ({ channel: "whatsapp" as const, to: c.phone })), msg, patientId);
   });
+
+/** Billing messages (payment reminders, pause notice): active family contacts who consented in the
+ *  portal and kept billing messages on. Unlike daily reports, these still go after care has closed
+ *  (a final invoice). Returns how many were sent successfully. */
+export async function notifyBilling(patientId: string, msg: Message): Promise<{ attempted: number; sent: number }> {
+  try {
+    const contacts = await query<{ phone: string }>(
+      `select phone from family_contacts where patient_id = $1 and active and consent_at is not null and notify_billing`, [patientId]);
+    if (!contacts.length) return { attempted: 0, sent: 0 };
+    const results = await deliver("payment_reminder", contacts.map((c) => ({ channel: "whatsapp" as const, to: c.phone })), msg, patientId);
+    return { attempted: contacts.length, sent: results.filter((r) => r.ok).length };
+  } catch (e) {
+    console.error("billing notification error", e);
+    await reportError(e, { side: "server", path: "notifications" });
+    return { attempted: 0, sent: 0 };
+  }
+}

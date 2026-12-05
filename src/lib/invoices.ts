@@ -71,3 +71,28 @@ export function lateInLastSixMonths(invoices: Invoice[], payments: Payment[], to
   const since = addDays(today, -183);
   return invoices.filter((i) => i.dueOn >= since && invoiceStatus(i, payments, today).late).length;
 }
+
+// ---- Automatic payment reminders (policy B2) ----
+export type ReminderKind = "due" | "overdue_1" | "overdue_3" | "pause_staff_alert" | "pause_notice" | "manual";
+export type InvoiceReminder = { id: string; invoiceId: string; kind: ReminderKind; recipients: number; sentBy: string | null; sentAt: string };
+export const REMINDER_LABEL: Record<ReminderKind, string> = {
+  due: "Due-date reminder (WhatsApp)", overdue_1: "Overdue reminder (WhatsApp)", overdue_3: "Second reminder (WhatsApp) + staff told to call",
+  pause_staff_alert: "Staff told a pause notice is due", pause_notice: "48-hour pause notice (WhatsApp)", manual: "Reminder sent by staff",
+};
+/** Hours of notice before care pauses (B2). */
+export const PAUSE_NOTICE_HOURS = 48;
+
+/** The automatic step due today for an unpaid invoice, or null. Each step happens once; if a day was
+ *  missed the run catches up with the current step rather than sending old ones. */
+export function nextAutomaticReminder(
+  inv: Pick<Invoice, "status" | "dueOn">, st: { balance: number; daysOverdue: number }, today: string, sent: Set<ReminderKind>,
+): ReminderKind | null {
+  if (inv.status !== "issued" || st.balance <= 0) return null;
+  if (st.daysOverdue >= 7) return sent.has("pause_staff_alert") ? null : "pause_staff_alert";
+  if (st.daysOverdue >= 3) return sent.has("overdue_3") ? null : "overdue_3";
+  if (st.daysOverdue >= 1) return sent.has("overdue_1") ? null : "overdue_1";
+  if (today === inv.dueOn) return sent.has("due") ? null : "due";
+  return null;
+}
+
+export const billingHoldActive = (p: { billingHoldUntil: string | null }, today: string) => !!p.billingHoldUntil && p.billingHoldUntil >= today;
