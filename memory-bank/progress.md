@@ -3,7 +3,7 @@
 > Source of truth for project status and the log of every change the user requests.
 > Update at the end of every session. Newest dated section at the bottom of "Done".
 
-Last updated: 2026-12-04 — Claude Code (refund reminders live)
+Last updated: 2026-12-05 — Claude Code (production-readiness review; stale known issues cleared)
 
 ## ✅ Done / Working
 ### 2026-11-23
@@ -218,23 +218,19 @@ Last updated: 2026-12-04 — Claude Code (refund reminders live)
 ## 🐞 Known Issues / Limitations
 - Invoice settings `gstin`, `sacCode`, `invoiceAddress`, `upiId`, `bankDetails` empty in `site-config.ts` — owner + CA to fill; CA to confirm the invoice format for GST.
 - Fixed 2026-12-03: refusal messages weren't shown on pages with `loadConsoleData={false}` (Enquiries) — AppShell now shows an ErrorBanner there.
-- **Terms of service:** draft live at /terms (not in force). Waiting on owner decisions B1–B11 and lawyer's wording for T1–T19 (`docs/terms-legal-review.md`); then set `termsStatus: "approved"`, link from footer/quote/portal "I agree". Contact details + legal name done 2026-12-03.
+- Privacy policy text should get a lawyer's review before launch.
+- **Terms of service:** draft live at /terms (not in force). B1–B12 accepted by owner; waiting on lawyer's wording for T1–T19 (`docs/terms-legal-review.md`); then set `termsStatus: "approved"`, link from footer/quote/portal "I agree". Contact details + legal name done 2026-12-03.
 - Console screens not clicked through signed-in by Claude (needs SMS code / prod test data) —
   server-level journey test covers the logic; owner UAT script recommended.
-- SOP assistant needs ANTHROPIC_API_KEY on Vercel and a real signed-in verification;
-  sandbox inference is configured but its existing database credentials are absent.
 - Audit history only covers events from 2026-12-01 onward (no historical coverage).
 - Android Chrome full SMS auto-fill needs a custom Verify template ending `@ramacares.in #<code>` (Twilio support approval); keyboard suggestion works now.
 - Twilio console-only settings still to do: low-balance alert / auto-recharge, SMS geo permissions (India + family countries).
 - **SOP assistant blocked by Anthropic billing** — add credit at console.anthropic.com → Plans & Billing.
 - WhatsApp sender limit still 250 customers/24 h — business verification done 2026-12-03; recheck later.
-- No inbound WhatsApp webhook — family replies on WhatsApp aren't seen by the app.
 - Resend API key is send-only (can't list domains) — fine for the app.
 - No automatic retry for failed notifications.
 - Owner should revoke the `rama-cares-setup` Sentry personal tokens (both) — no longer needed.
 - Two test issues in Sentry `rama-cares` ("Rama Cares test error from browser", a validation error on `submitEnquiry`) — owner can resolve them.
-- Privacy policy contact/grievance details and legal name `[TO SET]`; policy text should get a
-  lawyer's review before launch.
 - Sentry reporter has no breadcrumbs/source maps (ADR-013).
 - Existing Lovable code doesn't pass `prettier/prettier` lint (pre-existing).
 - Complaint/status checkboxes update after the server confirms (~0.5 s), not instantly.
@@ -328,4 +324,5 @@ Last updated: 2026-12-04 — Claude Code (refund reminders live)
 | 2026-12-04 | Keep owner action items in a to-do list (incl. fill UPI ID + bank details before the first family pays) | Done — `docs/owner-todo.md` | `docs/owner-todo.md` |
 | 2026-12-04 | Automatic WhatsApp payment reminders | Done — migration 016 applied; deployed (`3407992`); Vercel cron registered (0 4 * * *); endpoint 401 without secret, 200 with; 3 templates **approved** | ADR-028, `db/migrations/016…`, `src/server/payment-reminders.ts`, `src/routes/api/cron/payment-reminders.ts`, `nitro.config.ts` |
 | 2026-12-04 | Automatic WhatsApp message for new invoices | Done — migration 017 applied, deployed (`a9e930d`); cron OK | ADR-028 addendum, `db/migrations/017…` |
+| 2026-12-05 | Is the platform ready for production? (review) | Done — software ready; launch blockers are owner/legal items (see activeContext); stale checklist + known issues corrected | `docs/compliance-checklist.md` |
 | 2026-12-04 | Automatic WhatsApp reminders for refunds due (staff until paid; family told when scheduled and when paid) | Done — migration 018 applied, deployed (`23f1546`); cron 401 without secret, 200 with (refunds included); `rama_refund_staff` + `_paid` approved, `_scheduled` pending | ADR-029, `db/migrations/018_refund_notices.sql`, `src/server/refund-reminders.ts` |

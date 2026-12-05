@@ -4,6 +4,10 @@
 > Session-state file for Claude Code.
 
 ## Current Focus
+- **2026-12-05:** Production-readiness review: software ready; launch blockers are owner items —
+  UPI/bank details, lawyer-approved terms, prices, CA (GST/invoices), Telangana registration check,
+  nurse/caregiver checks + insurance, one test-patient run. Next action: owner works through
+  `docs/owner-todo.md`.
 - **2026-12-04:** Refund reminders (ADR-029) LIVE — migration 018 applied, deployed, cron verified.
   Next action: confirm Meta approves `rama_refund_scheduled` ("check WhatsApp templates").
 - **2026-12-03:** Booking form label alignment fixed — "Age (optional)" is now one inline hint
