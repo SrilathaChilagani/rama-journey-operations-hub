@@ -146,3 +146,29 @@ export function invoiceIssuedMessage(i: { number: string; patientName: string; t
     wa: { template: "rama_invoice_new", params: [waParam(i.number), waParam(i.patientName), inr(i.totalPaise), period, dayIN(i.dueOn), waParam(link)] },
   };
 }
+
+// ---- Refunds (policy B6: within 7 working days of the settlement) ----
+export function refundStaffMessage(r: { payer: string; refundPaise: number; patientName: string; dueBy: string; when: string }, consoleUrl: string): Message {
+  const link = consoleUrl ? `${consoleUrl}/patients` : "the staff console";
+  return {
+    subject: `Refund ${r.when}: ${inr(r.refundPaise)} for ${r.patientName}`,
+    body: `Rama Cares refund reminder: ${r.payer} is owed a refund of ${inr(r.refundPaise)} for ${r.patientName}'s package, due by ${dayIN(r.dueBy)} (${r.when}). Please pay it to the original payment method and record it in the console at ${link} so the family is told.`,
+    wa: { template: "rama_refund_staff", params: [waParam(r.payer, "The family"), inr(r.refundPaise), waParam(r.patientName), dayIN(r.dueBy), waParam(r.when), waParam(link)] },
+  };
+}
+
+export function refundScheduledMessage(r: { refundPaise: number; patientName: string; dueBy: string }, phone: string): Message {
+  return {
+    subject: `Refund of ${inr(r.refundPaise)} approved`,
+    body: `Hello from Rama Cares. Your refund of ${inr(r.refundPaise)} for ${r.patientName}'s care has been approved and will be paid by ${dayIN(r.dueBy)} to your original payment method. We will message you when it has been sent. Questions? Call us on ${phone} at any time.`,
+    wa: { template: "rama_refund_scheduled", params: [inr(r.refundPaise), waParam(r.patientName), dayIN(r.dueBy), waParam(phone, "our office")] },
+  };
+}
+
+export function refundPaidMessage(r: { amountPaise: number; patientName: string; paidOn: string; reference: string }): Message {
+  return {
+    subject: `Refund of ${inr(r.amountPaise)} paid`,
+    body: `Rama Cares: we have paid your refund of ${inr(r.amountPaise)} for ${r.patientName}'s care on ${dayIN(r.paidOn)}. Transaction reference: ${r.reference}. It may take 1 to 2 working days to show in your account. Thank you for choosing Rama Cares.`,
+    wa: { template: "rama_refund_paid", params: [inr(r.amountPaise), waParam(r.patientName), dayIN(r.paidOn), waParam(r.reference)] },
+  };
+}

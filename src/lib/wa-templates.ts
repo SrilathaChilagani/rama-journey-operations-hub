@@ -55,6 +55,24 @@ export const WA_TEMPLATES = {
       "As per our payment policy, care will pause on {{5}} unless it is paid. Our Care Manager will arrange a safe handover with you. Please call us on {{6}} today.",
     example: ["RC/26-27/0004", "Gopal Rao", "₹46,500", "7", "13 Dec 2026", "+91 91826 83228"],
   },
+  rama_refund_staff: {
+    text:
+      "Rama Cares refund reminder: {{1}} is owed a refund of {{2}} for {{3}}'s package, due by {{4}} ({{5}}).\n\n" +
+      "Please pay it to the original payment method and record it in the console at {{6}} so the family is told.",
+    example: ["Kiran Rao", "₹23,500", "Gopal Rao", "15 Dec 2026", "due today", "https://ramacares.in/patients"],
+  },
+  rama_refund_scheduled: {
+    text:
+      "Hello from Rama Cares. Your refund of {{1}} for {{2}}'s care has been approved and will be paid by {{3}} to your original payment method.\n\n" +
+      "We will message you when it has been sent. Questions? Call us on {{4}} at any time.",
+    example: ["₹23,500", "Gopal Rao", "15 Dec 2026", "+91 91826 83228"],
+  },
+  rama_refund_paid: {
+    text:
+      "Rama Cares: we have paid your refund of {{1}} for {{2}}'s care on {{3}}. Transaction reference: {{4}}.\n\n" +
+      "It may take 1 to 2 working days to show in your account. Thank you for choosing Rama Cares.",
+    example: ["₹23,500", "Gopal Rao", "12 Dec 2026", "UTR 412345678901"],
+  },
 } as const;
 
 /** Meta rejects empty values, line breaks, tabs and 4+ spaces in a filled variable. */

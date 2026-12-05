@@ -443,3 +443,20 @@
   `rama_invoice_new` (amount, period, due date, portal link); recorded once. If nothing was delivered,
   `nextAutomaticReminder` returns `issued` on later days before the due date so the 09:30 run retries;
   on the due date the due reminder covers it. Never triggers a staff "call". Holds suppress it.
+
+## ADR-029: Automatic refund reminders and family refund notices (policy B9)
+- **Date:** 2026-12-04 (Claude Code)
+- **Status:** Accepted (extends ADR-026/028)
+- **Decision:** Migration 018: `refund_notices` (settlement, kind scheduled / paid / staff_soon /
+  staff_due / staff_overdue, day, recipients; once-only and once-per-day unique indexes; `paid` must
+  link the refund payment) and notification kind `refund`. Rule `refundStaffReminder()` in
+  `src/lib/payments.ts`: Mon–Fri only; ≤2 working days before `refundDueBy` → `staff_soon` once; on the
+  date → `staff_due` once; after → `staff_overdue` daily; nothing once `settlementStatus().refundOwed` is
+  0 or the settlement is voided. Staff get WhatsApp (`rama_refund_staff`) + email via `notifyStaff`.
+  Family (consented contacts with billing on, `notifyBilling`) get `rama_refund_scheduled` right after
+  `settleCarePlan` and `rama_refund_paid` (amount, date, reference) after a refund payment linked to a
+  plan with an active settlement. Family notices recorded when sent or when there's no one to send to;
+  failed sends aren't recorded. Runs from the existing daily cron after `runPaymentReminders`.
+- **Consequences:** Until Meta approves the three templates, WhatsApp sends fail (staff email still
+  goes). A refund recorded without a plan link doesn't send the paid notice.
+

@@ -19,6 +19,7 @@ import { listSettlements } from "@/server/settlements";
 import { listPayments } from "@/server/payments";
 import { listInvoices } from "@/server/invoices";
 import { listReminders } from "@/server/payment-reminders";
+import { listRefundNotices } from "@/server/refund-reminders";
 
 const id = z.string().uuid();
 const text = (max: number) => z.string().trim().max(max);
@@ -44,7 +45,7 @@ type ContactRow = { id: string; patient_id: string; name: string; relationship: 
 
 export const getConsole = createServerFn({ method: "GET" }).handler(async (): Promise<ConsoleState> => {
   await requireStaff();
-  const [caregivers, patients, shifts, incidents, complaints, contacts, assignments, plans, settlements, payments, invoices, reminders] = await Promise.all([
+  const [caregivers, patients, shifts, incidents, complaints, contacts, assignments, plans, settlements, payments, invoices, reminders, refundNotices] = await Promise.all([
     query<CaregiverRow>(`select id, name, cadre, languages, status, left_at from caregivers order by created_at`),
     query<PatientFull>(
       `select id, name, age, condition, guardian_name, guardian_phone, service_line, journey_step, tier,
@@ -79,6 +80,7 @@ export const getConsole = createServerFn({ method: "GET" }).handler(async (): Pr
     listPayments(),
     listInvoices(),
     listReminders(),
+    listRefundNotices(),
   ]);
   return {
     caregivers: caregivers.map((c) => ({ id: c.id, name: c.name, cadre: c.cadre, languages: c.languages, status: c.status, leftAt: iso(c.left_at) })),
@@ -91,6 +93,7 @@ export const getConsole = createServerFn({ method: "GET" }).handler(async (): Pr
     payments,
     invoices,
     reminders,
+    refundNotices,
     patients: patients.map((p) => ({
       id: p.id, name: p.name, age: Number(p.age), condition: p.condition, guardian: p.guardian_name,
       guardianPhone: p.guardian_phone, serviceLine: p.service_line, journeyStep: Number(p.journey_step),

@@ -11,7 +11,7 @@ import type { Message } from "@/lib/notify-messages";
 import { reportError } from "@/lib/sentry";
 import { query } from "./db";
 
-export type Kind = "enquiry_new" | "concern_new" | "incident_family" | "daily_report" | "whatsapp_in" | "plan_accepted" | "payment_reminder";
+export type Kind = "enquiry_new" | "concern_new" | "incident_family" | "daily_report" | "whatsapp_in" | "plan_accepted" | "payment_reminder" | "refund";
 type Env = Record<string, string | undefined>;
 type Fetch = typeof fetch;
 const TIMEOUT_MS = 8000;
@@ -191,12 +191,12 @@ export const notifyFamily = (kind: "incident_family" | "daily_report", patientId
 /** Billing messages (payment reminders, pause notice): active family contacts who consented in the
  *  portal and kept billing messages on. Unlike daily reports, these still go after care has closed
  *  (a final invoice). Returns how many were sent successfully. */
-export async function notifyBilling(patientId: string, msg: Message): Promise<{ attempted: number; sent: number }> {
+export async function notifyBilling(patientId: string, msg: Message, kind: Kind = "payment_reminder"): Promise<{ attempted: number; sent: number }> {
   try {
     const contacts = await query<{ phone: string }>(
       `select phone from family_contacts where patient_id = $1 and active and consent_at is not null and notify_billing`, [patientId]);
     if (!contacts.length) return { attempted: 0, sent: 0 };
-    const results = await deliver("payment_reminder", contacts.map((c) => ({ channel: "whatsapp" as const, to: c.phone })), msg, patientId);
+    const results = await deliver(kind, contacts.map((c) => ({ channel: "whatsapp" as const, to: c.phone })), msg, patientId);
     return { attempted: contacts.length, sent: results.filter((r) => r.ok).length };
   } catch (e) {
     console.error("billing notification error", e);

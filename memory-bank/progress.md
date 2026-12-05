@@ -3,7 +3,7 @@
 > Source of truth for project status and the log of every change the user requests.
 > Update at the end of every session. Newest dated section at the bottom of "Done".
 
-Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovable; deployment verification pending)
+Last updated: 2026-12-04 — Claude Code (refund reminders built; migration 018 pending)
 
 ## ✅ Done / Working
 ### 2026-11-23
@@ -207,6 +207,14 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
   ×3, typecheck + build clean; live on ramacares.in. Migration 008 **applied** 2026-12-03 (intake +
   intake_completed_at columns confirmed; 0 patients so far). Still pending: `ANTHROPIC_API_KEY` empty locally and absent in Vercel (placeholder added).
 
+### 2026-12-04
+- **Refund reminders (ADR-029):** staff WhatsApp + email 2 working days before the refund deadline,
+  on it, then every overdue working day until the refund is recorded; family WhatsApp when a settlement
+  with a refund is recorded and when the refund is paid (with reference). Runs in the 09:30 cron after
+  payment reminders. Notices listed under the settlement summary. 186 tests pass, build OK. Templates
+  `rama_refund_staff/_scheduled/_paid` submitted; SIDs in `.env.local` + Vercel. **Migration 018 not
+  yet applied — don't push before it** (console + cron read `refund_notices`).
+
 ## 🐞 Known Issues / Limitations
 - Invoice settings `gstin`, `sacCode`, `invoiceAddress`, `upiId`, `bankDetails` empty in `site-config.ts` — owner + CA to fill; CA to confirm the invoice format for GST.
 - Fixed 2026-12-03: refusal messages weren't shown on pages with `loadConsoleData={false}` (Enquiries) — AppShell now shows an ErrorBanner there.
@@ -320,3 +328,4 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 | 2026-12-04 | Keep owner action items in a to-do list (incl. fill UPI ID + bank details before the first family pays) | Done — `docs/owner-todo.md` | `docs/owner-todo.md` |
 | 2026-12-04 | Automatic WhatsApp payment reminders | Done — migration 016 applied; deployed (`3407992`); Vercel cron registered (0 4 * * *); endpoint 401 without secret, 200 with; 3 templates **approved** | ADR-028, `db/migrations/016…`, `src/server/payment-reminders.ts`, `src/routes/api/cron/payment-reminders.ts`, `nitro.config.ts` |
 | 2026-12-04 | Automatic WhatsApp message for new invoices | Done — migration 017 applied, deployed (`a9e930d`); cron OK | ADR-028 addendum, `db/migrations/017…` |
+| 2026-12-04 | Automatic WhatsApp reminders for refunds due (staff until paid; family told when scheduled and when paid) | Built and committed locally; waiting on owner "apply migration 018", then push. 3 templates submitted (pending Meta) | ADR-029, `db/migrations/018_refund_notices.sql`, `src/server/refund-reminders.ts` |

@@ -61,3 +61,32 @@ export function settlementStatus(s: PlanSettlement, planPayments: Payment[], tod
     refundOverdue: refundOwed > 0 && today > refundDueBy,
   };
 }
+
+/** Working days from `from` to `to` (Mon–Fri; 0 if `to` is today or earlier). */
+export function workingDaysUntil(from: string, to: string): number {
+  if (to <= from) return 0;
+  let n = 0;
+  const d = new Date(`${from}T00:00:00Z`);
+  while (d.toISOString().slice(0, 10) < to) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    const wd = d.getUTCDay();
+    if (wd !== 0 && wd !== 6) n++;
+  }
+  return n;
+}
+
+export type RefundStaffKind = "staff_soon" | "staff_due" | "staff_overdue";
+/** Which staff refund reminder is due today: 2 working days before the deadline (once), on it (once),
+ *  then every working day it's overdue — until the refund is paid. Nothing on weekends. */
+export function refundStaffReminder(refundOwed: number, dueBy: string, today: string, sentOnce: Set<RefundStaffKind>, sentToday: boolean): RefundStaffKind | null {
+  if (refundOwed <= 0) return null;
+  const wd = new Date(`${today}T00:00:00Z`).getUTCDay();
+  if (wd === 0 || wd === 6) return null;
+  if (today > dueBy) return sentToday ? null : "staff_overdue";
+  if (today === dueBy) return sentOnce.has("staff_due") ? null : "staff_due";
+  if (workingDaysUntil(today, dueBy) <= 2) return sentOnce.has("staff_soon") ? null : "staff_soon";
+  return null;
+}
+
+export type RefundNoticeKind = "scheduled" | "paid" | RefundStaffKind;
+export type RefundNotice = { id: string; settlementId: string; paymentId: string | null; kind: RefundNoticeKind; onDay: string; recipients: number; sentAt: string };

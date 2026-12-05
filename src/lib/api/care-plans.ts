@@ -8,6 +8,7 @@ import { acceptPlan, declinePlan, getPlan, revisePlan, savePlan, sendPlan } from
 import { query } from "@/server/db";
 import { getSettlement, settleEarlyEnd, voidSettlement } from "@/server/settlements";
 import { listPayments } from "@/server/payments";
+import { notifyRefundScheduled } from "@/server/refund-reminders";
 
 const id = z.string().uuid();
 const methods = Object.keys(ACCEPT_METHODS).filter((m) => m !== "family_portal") as [AcceptMethod, ...AcceptMethod[]];
@@ -53,7 +54,11 @@ export const settleCarePlan = createServerFn({ method: "POST" })
     carePlanId: id, endedOn: date, daysUsed: z.number().int().min(0).max(30), paidPaise: paise, standardDailyPaise: paise,
     noticeWaived: z.boolean(), waiverNote: z.string().max(500).default(""), otherDeductionsPaise: paise.default(0), deductionNote: z.string().max(500).default(""),
   }))
-  .handler(async ({ data }) => settleEarlyEnd(await requireStaff(), data));
+  .handler(async ({ data }) => {
+    const created = await settleEarlyEnd(await requireStaff(), data);
+    await notifyRefundScheduled(created.id); // tell the family their refund is approved and by when
+    return created;
+  });
 
 /** For the printable settlement statement. */
 export const getSettlementForPrint = createServerFn({ method: "POST" })

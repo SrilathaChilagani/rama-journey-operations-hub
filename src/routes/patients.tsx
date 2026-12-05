@@ -583,6 +583,7 @@ function EarlyEnd({ plan }: { plan: CarePlan }) {
           <a className="text-primary underline" href={`/settlement/${settled.id}`} target="_blank" rel="noopener">Print statement</a>
           {staff?.role === "admin" && !voiding && <button className="text-muted-foreground underline" onClick={() => setVoiding(true)}>Void to correct…</button>}
         </div>
+        <RefundNotices settlementId={settled.id} />
         {voiding && (
           <div className="mt-2 flex flex-wrap items-end gap-2">
             <label className="min-w-0 flex-1 text-muted-foreground">Why is it wrong? *<input className={inputCls} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Days used should be 8 — 2 hospital days missed" /></label>
@@ -961,4 +962,20 @@ function ReminderHold({ p }: { p: Patient }) {
       <button className="underline" onClick={() => setOpen(false)}>Cancel</button>
     </div>
   ) : <button className="mt-1 text-xs text-muted-foreground underline" onClick={() => setOpen(true)}>Hold automatic reminders…</button>;
+}
+
+const REFUND_NOTICE_LABEL = { scheduled: "Family told the refund is approved", paid: "Family told the refund is paid", staff_soon: "Staff reminded (due soon)", staff_due: "Staff reminded (due today)", staff_overdue: "Staff reminded (overdue)" } as const;
+
+function RefundNotices({ settlementId }: { settlementId: string }) {
+  const s = useStore()!;
+  const notices = s.refundNotices.filter((n) => n.settlementId === settlementId);
+  if (!notices.length) return null;
+  const overdue = notices.filter((n) => n.kind === "staff_overdue").length;
+  const shown = notices.filter((n) => n.kind !== "staff_overdue");
+  return (
+    <p className="mt-1 text-[11px] text-muted-foreground">
+      {shown.map((n) => `${REFUND_NOTICE_LABEL[n.kind]} ${fmt(n.sentAt)}${n.kind === "scheduled" || n.kind === "paid" ? ` (${n.recipients} sent)` : ""}`).join(" · ")}
+      {overdue > 0 && `${shown.length ? " · " : ""}Staff reminded ${overdue} time${overdue === 1 ? "" : "s"} while overdue`}
+    </p>
+  );
 }

@@ -6,6 +6,7 @@ import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/payments";
 import { requireStaff } from "@/server/auth";
 import { query } from "@/server/db";
 import { getPayment, recordPayment, reversePayment } from "@/server/payments";
+import { notifyRefundPaid } from "@/server/refund-reminders";
 
 const id = z.string().uuid();
 const methods = Object.keys(PAYMENT_METHODS) as [PaymentMethod, ...PaymentMethod[]];
@@ -17,7 +18,11 @@ export const addPayment = createServerFn({ method: "POST" })
     payer: z.string().max(100).default(""), invoiceRef: z.string().max(60).default(""), note: z.string().max(500).default(""),
     invoiceId: id.nullable().default(null),
   }))
-  .handler(async ({ data }) => recordPayment(await requireStaff(), data));
+  .handler(async ({ data }) => {
+    const created = await recordPayment(await requireStaff(), data);
+    if (data.kind === "refund") await notifyRefundPaid(created.id); // tell the family it's paid, with the reference
+    return created;
+  });
 
 export const reversePaymentEntry = createServerFn({ method: "POST" })
   .inputValidator(z.object({ id, reason: z.string().trim().min(1).max(500) }))
