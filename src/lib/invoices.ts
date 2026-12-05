@@ -73,10 +73,10 @@ export function lateInLastSixMonths(invoices: Invoice[], payments: Payment[], to
 }
 
 // ---- Automatic payment reminders (policy B2) ----
-export type ReminderKind = "due" | "overdue_1" | "overdue_3" | "pause_staff_alert" | "pause_notice" | "manual";
+export type ReminderKind = "issued" | "due" | "overdue_1" | "overdue_3" | "pause_staff_alert" | "pause_notice" | "manual";
 export type InvoiceReminder = { id: string; invoiceId: string; kind: ReminderKind; recipients: number; sentBy: string | null; sentAt: string };
 export const REMINDER_LABEL: Record<ReminderKind, string> = {
-  due: "Due-date reminder (WhatsApp)", overdue_1: "Overdue reminder (WhatsApp)", overdue_3: "Second reminder (WhatsApp) + staff told to call",
+  issued: "New-invoice message (WhatsApp)", due: "Due-date reminder (WhatsApp)", overdue_1: "Overdue reminder (WhatsApp)", overdue_3: "Second reminder (WhatsApp) + staff told to call",
   pause_staff_alert: "Staff told a pause notice is due", pause_notice: "48-hour pause notice (WhatsApp)", manual: "Reminder sent by staff",
 };
 /** Hours of notice before care pauses (B2). */
@@ -92,6 +92,9 @@ export function nextAutomaticReminder(
   if (st.daysOverdue >= 3) return sent.has("overdue_3") ? null : "overdue_3";
   if (st.daysOverdue >= 1) return sent.has("overdue_1") ? null : "overdue_1";
   if (today === inv.dueOn) return sent.has("due") ? null : "due";
+  // The new-invoice message normally goes when the invoice is issued; if that didn't reach anyone
+  // (WhatsApp down, template pending), the daily run retries it until the due date.
+  if (today < inv.dueOn && !sent.has("issued")) return "issued";
   return null;
 }
 

@@ -136,3 +136,13 @@ export function billingStaffAlert(items: { patientName: string; number: string; 
     ].filter((l) => l !== null).join("\n"),
   };
 }
+
+export function invoiceIssuedMessage(i: { number: string; patientName: string; totalPaise: number; periodStart: string; periodEnd: string; dueOn: string }, portalUrl: string): Message {
+  const period = `${dayIN(i.periodStart)} – ${dayIN(i.periodEnd)}`;
+  const link = portalUrl ? `${portalUrl}/family` : "the Rama Cares family portal";
+  return {
+    subject: `New invoice ${i.number}`,
+    body: `Hello from Rama Cares. A new invoice ${i.number} for ${i.patientName}'s care is ready: ${inr(i.totalPaise)} for ${period}, due on ${dayIN(i.dueOn)}. You can see your bills at ${link} at any time. Payment details are on the invoice; please quote the invoice number when you pay.`,
+    wa: { template: "rama_invoice_new", params: [waParam(i.number), waParam(i.patientName), inr(i.totalPaise), period, dayIN(i.dueOn), waParam(link)] },
+  };
+}

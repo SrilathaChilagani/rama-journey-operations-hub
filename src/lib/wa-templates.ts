@@ -31,6 +31,12 @@ export const WA_TEMPLATES = {
       "You can see all reports at {{8}} at any time.",
     example: ["Gopal Rao", "27 Nov", "BP 128/82, Oxygen 97%", "3 meals, 1.5 L water", "All given on time", "Cheerful", "Walked twice with support", "https://ramacares.in/family"],
   },
+  rama_invoice_new: {
+    text:
+      "Hello from Rama Cares. A new invoice {{1}} for {{2}}'s care is ready: {{3}} for {{4}}, due on {{5}}.\n\n" +
+      "You can see your bills at {{6}} at any time. Payment details are on the invoice; please quote the invoice number when you pay.",
+    example: ["RC/26-27/0005", "Gopal Rao", "₹46,500", "1 Jan – 31 Jan 2027", "4 Jan 2027", "https://ramacares.in/family"],
+  },
   rama_payment_due: {
     text:
       "Hello from Rama Cares. Invoice {{1}} for {{2}}'s care, {{3}}, is due on {{4}}.\n\n" +

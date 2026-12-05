@@ -42,6 +42,8 @@
 - Owner prefers no yes/no confirmations — proceed and finish.
 
 ## Next Action
+- **New-invoice WhatsApp committed locally, NOT pushed** — waiting for "apply migration 017" (the cron records kind
+  `issued`). Then confirm `rama_invoice_new` approved.
 - Payment reminders (ADR-028) LIVE 2026-12-04; cron registered, templates approved.
 - Invoices + due dates (ADR-027) LIVE 2026-12-04.
 - **Owner's to-do list = `docs/owner-todo.md`.** Update it whenever an owner item is added or done.

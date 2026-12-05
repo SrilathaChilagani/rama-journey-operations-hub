@@ -856,13 +856,14 @@ function InvoiceForm({ p, plan, existing, onDone }: { p: Patient; plan: CarePlan
   const [gst, setGst] = useState<0 | 5 | 12 | 18>(plan.gstPercent);
   const [notes, setNotes] = useState("");
   const [extra, setExtra] = useState(false);
+  const [notifyFamily, setNotifyFamily] = useState(true);
   const parsed = lines.filter((l) => l.label.trim() || l.price).map((l) => ({ label: l.label.trim(), qty: Math.max(1, parseInt(l.qty, 10) || 1), unit: l.unit.trim(), unitPricePaise: toPaise(l.price), priceItemId: null as string | null, listPricePaise: null as number | null }));
   const bad = parsed.length === 0 || parsed.some((l) => l.unitPricePaise === null || !l.label) || toPaise(discount) === null;
   const items = parsed.filter((l): l is LineItem => l.unitPricePaise !== null);
   const t = invoiceTotals(items, toPaise(discount) ?? 0, gst);
   const setLine = (i: number, patch: Partial<InvLine>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
   const save = async () => {
-    const ok = await run(() => issueInvoice({ data: { patientId: p.id, carePlanId: plan.id, issuedOn, periodStart: period.start, periodEnd: period.end, dueOn, billTo, lineItems: items, discountPaise: toPaise(discount) ?? 0, gstPercent: gst, notes, extra } }));
+    const ok = await run(() => issueInvoice({ data: { patientId: p.id, carePlanId: plan.id, issuedOn, periodStart: period.start, periodEnd: period.end, dueOn, billTo, lineItems: items, discountPaise: toPaise(discount) ?? 0, gstPercent: gst, notes, extra, notifyFamily } }));
     if (ok) onDone();
   };
   return (
@@ -896,6 +897,7 @@ function InvoiceForm({ p, plan, existing, onDone }: { p: Patient; plan: CarePlan
         <label className="text-xs text-muted-foreground sm:col-span-2">Note on the invoice<input className={inputCls} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Includes 2 paused hospital days at no charge" /></label>
       </div>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-primary" checked={extra} onChange={(e) => setExtra(e.target.checked)} />Extra invoice — may overlap a period already billed (extra hours, equipment)</label>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-primary" checked={notifyFamily} onChange={(e) => setNotifyFamily(e.target.checked)} />Send to the family on WhatsApp now (family members who agreed to WhatsApp)</label>
       <dl className="grid max-w-xs grid-cols-2 gap-x-4 gap-y-1 text-sm">
         <dt className="text-muted-foreground">Subtotal</dt><dd className="text-right">{rupees(t.subtotal)}</dd>
         {t.discount > 0 && <><dt className="text-muted-foreground">Discount</dt><dd className="text-right">− {rupees(t.discount)}</dd></>}

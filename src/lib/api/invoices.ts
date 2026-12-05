@@ -7,6 +7,7 @@ import { requireStaff } from "@/server/auth";
 import { query } from "@/server/db";
 import { cancelInvoice, createInvoice, getInvoice } from "@/server/invoices";
 import { listPayments } from "@/server/payments";
+import { notifyInvoiceIssued } from "@/server/payment-reminders";
 
 const id = z.string().uuid();
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -17,8 +18,14 @@ export const issueInvoice = createServerFn({ method: "POST" })
     billTo: z.string().trim().min(1).max(200), lineItems: z.array(lineItemSchema).min(1).max(30),
     discountPaise: z.number().int().min(0).max(1_000_000_000).default(0), gstPercent: z.union([z.literal(0), z.literal(5), z.literal(12), z.literal(18)]),
     notes: z.string().max(1000).default(""), extra: z.boolean().default(false),
+    notifyFamily: z.boolean().default(true),
   }))
-  .handler(async ({ data }) => createInvoice(await requireStaff(), data));
+  .handler(async ({ data }) => {
+    const { notifyFamily, ...input } = data;
+    const created = await createInvoice(await requireStaff(), input);
+    const whatsapp = notifyFamily ? await notifyInvoiceIssued(created.id) : null;
+    return { ...created, whatsapp };
+  });
 
 export const cancelInvoiceFn = createServerFn({ method: "POST" })
   .inputValidator(z.object({ id, reason: z.string().trim().min(1).max(500) }))

@@ -4,7 +4,7 @@
 import { addDays, invoiceStatus, nextAutomaticReminder, type InvoiceReminder, type ReminderKind } from "@/lib/invoices";
 import { Refusal } from "@/lib/errors";
 import { todayIST } from "@/lib/leads";
-import { billingStaffAlert, paymentDueMessage, paymentOverdueMessage, pauseNoticeMessage } from "@/lib/notify-messages";
+import { billingStaffAlert, invoiceIssuedMessage, paymentDueMessage, paymentOverdueMessage, pauseNoticeMessage } from "@/lib/notify-messages";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { recordAudit } from "./audit";
 import type { Staff } from "./auth";
@@ -51,13 +51,15 @@ export async function runPaymentReminders(today: string = todayIST()): Promise<R
       summary.sent.push({ invoice: inv.number, kind, recipients: 0 });
       continue;
     }
-    const msg = kind === "due" ? paymentDueMessage(facts) : paymentOverdueMessage(facts, phone);
+    const msg = kind === "issued"
+      ? invoiceIssuedMessage({ number: inv.number, patientName: facts.patientName, totalPaise: inv.totalPaise, periodStart: inv.periodStart, periodEnd: inv.periodEnd, dueOn: inv.dueOn }, baseUrl())
+      : kind === "due" ? paymentDueMessage(facts) : paymentOverdueMessage(facts, phone);
     const r = await notifyBilling(inv.patientId, msg);
     if (kind === "overdue_3") staffItems.push({ ...facts, daysOverdue: st.daysOverdue, action: "call" });
     // Nobody to message (no consented contact): record it so we don't retry daily; staff are told to call.
     // Tried but nothing delivered (WhatsApp down / template not approved yet): leave it to retry tomorrow.
     if (r.attempted > 0 && r.sent === 0) { summary.failed.push(inv.number); continue; }
-    if (r.attempted === 0 && kind !== "overdue_3") staffItems.push({ ...facts, daysOverdue: st.daysOverdue, action: "call" });
+    if (r.attempted === 0 && kind !== "overdue_3" && kind !== "issued") staffItems.push({ ...facts, daysOverdue: st.daysOverdue, action: "call" });
     await record(inv.id, kind, r.sent, null);
     summary.sent.push({ invoice: inv.number, kind, recipients: r.sent });
   }
@@ -117,4 +119,16 @@ export async function setBillingHold(actor: Staff, patientId: string, until: str
     [patientId, until, until ? reason.trim().slice(0, 300) : ""]);
   if (!rows.length) throw new Refusal("That patient no longer exists. Refresh the page.");
   await recordAudit({ actor, action: "patient.billing_hold", targetType: "patient", targetId: patientId });
+}
+
+/** The new-invoice WhatsApp, sent right after an invoice is issued (unless staff untick it). Recorded
+ *  once; if nothing was delivered the daily run retries it until the due date. */
+export async function notifyInvoiceIssued(invoiceId: string): Promise<{ attempted: number; sent: number }> {
+  const inv = await getInvoice(invoiceId);
+  if (!inv || inv.status !== "issued") return { attempted: 0, sent: 0 };
+  const [p] = await query<{ name: string; billing_hold_until: string | null }>(`select name, billing_hold_until::text as billing_hold_until from patients where id = $1`, [inv.patientId]);
+  if (p?.billing_hold_until && p.billing_hold_until >= todayIST()) return { attempted: 0, sent: 0 };
+  const r = await notifyBilling(inv.patientId, invoiceIssuedMessage({ number: inv.number, patientName: p?.name ?? "the patient", totalPaise: inv.totalPaise, periodStart: inv.periodStart, periodEnd: inv.periodEnd, dueOn: inv.dueOn }, baseUrl()));
+  if (r.attempted === 0 || r.sent > 0) await record(invoiceId, "issued", r.sent, null);
+  return r;
 }

@@ -438,3 +438,8 @@
   submitted 2026-12-04; SIDs in `.env.local` + Vercel.
 - **Consequences:** Until Meta approves the templates, family reminders fail and retry daily (visible
   in Notifications). Vercel Hobby crons run once a day at an approximate time within the hour.
+- **2026-12-04 addendum — new-invoice WhatsApp:** migration 017 adds reminder kind `issued`. Sent right
+  after an invoice is issued (`notifyInvoiceIssued`, invoice form tick-box on by default) with template
+  `rama_invoice_new` (amount, period, due date, portal link); recorded once. If nothing was delivered,
+  `nextAutomaticReminder` returns `issued` on later days before the due date so the 09:30 run retries;
+  on the due date the due reminder covers it. Never triggers a staff "call". Holds suppress it.

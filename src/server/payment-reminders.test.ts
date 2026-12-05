@@ -11,7 +11,7 @@ const state = vi.hoisted(() => ({ db: null as PGlite | null, today: "2026-12-04"
 vi.mock("./db", () => ({ query: async (sql: string, params: unknown[] = []) => (await state.db!.query<Record<string, unknown>>(sql, params)).rows }));
 vi.mock("@/lib/leads", async (orig) => ({ ...(await orig<typeof import("@/lib/leads")>()), todayIST: () => state.today }));
 
-import { runPaymentReminders, sendPauseNotice, sendReminderNow, setBillingHold, listReminders } from "./payment-reminders";
+import { notifyInvoiceIssued, runPaymentReminders, sendPauseNotice, sendReminderNow, setBillingHold, listReminders } from "./payment-reminders";
 import { createInvoice } from "./invoices";
 import { acceptPlan, savePlan } from "./care-plans";
 import { recordPayment } from "./payments";
@@ -20,7 +20,7 @@ import { nextAutomaticReminder } from "@/lib/invoices";
 const ADMIN = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const admin: Staff = { id: ADMIN, name: "Test Admin", email: "a@example.test", role: "admin" };
 const ENV = { TWILIO_ACCOUNT_SID: "ACt", TWILIO_AUTH_TOKEN: "t", TWILIO_WHATSAPP_FROM: "whatsapp:+919182683228", RESEND_API_KEY: "re", STAFF_ALERT_EMAILS: "staff@example.test",
-  TWILIO_WA_CONTENT_RAMA_PAYMENT_DUE: "HXdue", TWILIO_WA_CONTENT_RAMA_PAYMENT_OVERDUE: "HXover", TWILIO_WA_CONTENT_RAMA_PAUSE_NOTICE: "HXpause", STAFF_AUDIT_ENABLED: "true", CRON_SECRET: "s3cret" };
+  TWILIO_WA_CONTENT_RAMA_PAYMENT_DUE: "HXdue", TWILIO_WA_CONTENT_RAMA_PAYMENT_OVERDUE: "HXover", TWILIO_WA_CONTENT_RAMA_PAUSE_NOTICE: "HXpause", TWILIO_WA_CONTENT_RAMA_INVOICE_NEW: "HXnew", APP_BASE_URL: "https://ramacares.test", STAFF_AUDIT_ENABLED: "true", CRON_SECRET: "s3cret" };
 const sql = async (t: string, p: unknown[] = []) => (await state.db!.query<Record<string, unknown>>(t, p)).rows;
 const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => String(url).includes("twilio")
   ? (state.waOk ? new Response(JSON.stringify({ sid: "SM1" }), { status: 201 }) : new Response(JSON.stringify({ code: 63016, message: "template not approved" }), { status: 400 }))
@@ -58,7 +58,8 @@ describe("reminder schedule", () => {
   it("due date → day 1 → day 3 → day 7 staff alert; each step once; nothing when paid or cancelled", () => {
     const inv = { status: "issued" as const, dueOn: "2026-12-04" };
     const none = new Set<never>();
-    expect(nextAutomaticReminder(inv, { balance: 1, daysOverdue: 0 }, "2026-12-03", none)).toBeNull();
+    expect(nextAutomaticReminder(inv, { balance: 1, daysOverdue: 0 }, "2026-12-03", none)).toBe("issued"); // new-invoice message not delivered yet → retry
+    expect(nextAutomaticReminder(inv, { balance: 1, daysOverdue: 0 }, "2026-12-03", new Set(["issued"]))).toBeNull();
     expect(nextAutomaticReminder(inv, { balance: 1, daysOverdue: 0 }, "2026-12-04", none)).toBe("due");
     expect(nextAutomaticReminder(inv, { balance: 1, daysOverdue: 1 }, "2026-12-05", new Set(["due"]))).toBe("overdue_1");
     expect(nextAutomaticReminder(inv, { balance: 1, daysOverdue: 2 }, "2026-12-06", new Set(["due", "overdue_1"]))).toBeNull();
@@ -138,3 +139,28 @@ describe("cron endpoint", () => {
     expect(await ok.json()).toHaveProperty("checked");
   });
 });
+
+describe("new-invoice message", () => {
+  it("goes to the family when an invoice is issued; a failed send is retried by the daily run until the due date", async () => {
+    state.today = "2026-12-20";
+    fetchMock.mockClear();
+    const plan = (await sql("select id from care_plans where patient_id = $1 and status = 'accepted'", [pid]))[0]!["id"] as string;
+    const next = await createInvoice(admin, { patientId: pid, carePlanId: plan, issuedOn: "2026-12-20", periodStart: "2027-01-01", periodEnd: "2027-01-31", dueOn: "2026-12-23", billTo: "Test Kiran",
+      lineItems: [{ label: "Caregiver", qty: 31, unit: "shifts", unitPricePaise: 150000, priceItemId: null, listPricePaise: null }], discountPaise: 0, gstPercent: 0, notes: "", extra: false });
+    expect(await notifyInvoiceIssued(next.id)).toEqual({ attempted: 1, sent: 1 });
+    const f = wa().at(-1)!;
+    expect(f.get("ContentSid")).toBe("HXnew");
+    expect(JSON.parse(f.get("ContentVariables")!)).toMatchObject({ 1: next.number, 2: "Test Gopal", 3: "₹46,500", 4: "1 Jan 2027 – 31 Jan 2027", 5: "23 Dec 2026", 6: "https://ramacares.test/family" });
+    expect((await runPaymentReminders("2026-12-21")).sent.find((x) => x.invoice === next.number)).toBeUndefined(); // already sent
+    // A second invoice whose message fails at issue time is retried the next morning.
+    const extra = await createInvoice(admin, { patientId: pid, carePlanId: plan, issuedOn: "2026-12-20", periodStart: "2027-01-01", periodEnd: "2027-01-31", dueOn: "2026-12-23", billTo: "Test Kiran",
+      lineItems: [{ label: "Extra hours", qty: 4, unit: "hours", unitPricePaise: 20000, priceItemId: null, listPricePaise: null }], discountPaise: 0, gstPercent: 0, notes: "", extra: true });
+    state.waOk = false;
+    expect(await notifyInvoiceIssued(extra.id)).toEqual({ attempted: 1, sent: 0 });
+    state.waOk = true;
+    const retry = await runPaymentReminders("2026-12-21");
+    expect(retry.sent.find((x) => x.invoice === extra.number)).toMatchObject({ kind: "issued", recipients: 1 });
+    expect(emails().some((e) => e.text.includes(extra.number))).toBe(false); // a new-invoice notice never triggers a staff "call"
+  });
+});
+
