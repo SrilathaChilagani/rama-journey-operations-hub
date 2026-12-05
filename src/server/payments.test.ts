@@ -43,7 +43,7 @@ afterAll(async () => { await state.db?.close(); vi.unstubAllEnvs(); });
 describe("ledger rules", () => {
   it("working days skip weekends; reversed entries stop counting", () => {
     expect(addWorkingDays("2026-12-04", 7)).toBe("2026-12-15"); // Fri + 7 working days
-    const base = { patientId: "p", carePlanId: null, method: "upi" as const, reference: "r", paidOn: "2026-12-01", payer: "", invoiceRef: "", note: "", recordedBy: null, createdAt: "" };
+    const base = { patientId: "p", carePlanId: null, method: "upi" as const, reference: "r", paidOn: "2026-12-01", payer: "", invoiceRef: "", note: "", recordedBy: null, createdAt: "", invoiceId: null };
     const all: Payment[] = [
       { ...base, id: "a", kind: "received", amountPaise: 1000, reversesId: null },
       { ...base, id: "b", kind: "received", amountPaise: 500, reversesId: null },

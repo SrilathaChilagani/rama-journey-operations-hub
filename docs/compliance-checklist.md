@@ -47,6 +47,7 @@ Status key: ✅ done in the product · 🟡 partly done · ⬜ owner / professio
 | Contact details on the website (phone, email, address) | ⬜ | Not on the site yet — needed for trust and consumer law. Fill in `site-config.ts`. |
 | Complaint handling | ✅ | Complaints logged with 2-hour acknowledgement / 48-hour resolution deadlines; families can raise concerns in the portal or on WhatsApp. |
 | GST | ⬜ | **Confirm** with the CA which services are exempt (health care) and which are taxable (e.g. non-clinical care, equipment rental). |
+| Invoices | 🟡 | Console issues numbered invoices (`RC/<FY>/<seq>`, gapless, can't be edited, cancel with reason). CA to confirm they meet GST invoice rules (GSTIN, SAC, place of supply) or keep issuing tax invoices from accounting software; fill `gstin`, `sacCode`, `invoiceAddress` in `site-config.ts`. |
 
 ## 4. Messaging rules
 

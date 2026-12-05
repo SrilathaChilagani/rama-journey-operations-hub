@@ -205,6 +205,7 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
   intake_completed_at columns confirmed; 0 patients so far). Still pending: `ANTHROPIC_API_KEY` empty locally and absent in Vercel (placeholder added).
 
 ## 🐞 Known Issues / Limitations
+- Invoice settings `gstin`, `sacCode`, `invoiceAddress`, `upiId`, `bankDetails` empty in `site-config.ts` — owner + CA to fill; CA to confirm the invoice format for GST.
 - Fixed 2026-12-03: refusal messages weren't shown on pages with `loadConsoleData={false}` (Enquiries) — AppShell now shows an ErrorBanner there.
 - **Terms of service:** draft live at /terms (not in force). Waiting on owner decisions B1–B11 and lawyer's wording for T1–T19 (`docs/terms-legal-review.md`); then set `termsStatus: "approved"`, link from footer/quote/portal "I agree". Contact details + legal name done 2026-12-03.
 - Console screens not clicked through signed-in by Claude (needs SMS code / prod test data) —
@@ -312,3 +313,4 @@ Last updated: 2026-11-29 — Claude Code (SOP assistant implementation in Lovabl
 | 2026-12-04 | Accept all tightened policies (B1–B12); owner sending brief for legal review | Done — 12 suggestions accepted, brief wording updated to B1–B12. Waiting on lawyer's wording for T1–T19 + B1–B12 review; then update /terms and set `termsStatus: "approved"` | Claude Doc 7aykWBvLTcLybQoEmUwdYq |
 | 2026-12-04 | Build the package early-end re-charge into the console (B4: days used at standard daily rate, 2-day notice, capped at paid; itemised statement) | Done — migration 013 applied, deployed (`4ae9493`) | ADR-025, `db/migrations/013_plan_settlements.sql`, `src/server/settlements.ts`, `src/routes/settlement.$id.tsx` |
 | 2026-12-04 | Build payments ledger (received/refunds/reversals, balance, overdue refunds, receipts; refunds admin-only) + settlement corrections (void & re-issue, admin-only) | Done — migration 014 applied (append-only guard confirmed), deployed (`cb51be9`), live check OK | ADR-026, `db/migrations/014…`, `src/server/payments.ts`, `src/routes/receipt.$id.tsx` |
+| 2026-12-04 | Build monthly invoices and due dates into the console | Built + tested (174 tests) — committed locally, NOT pushed; waiting for owner's "apply migration 015" | ADR-027, `db/migrations/015_invoices.sql`, `src/server/invoices.ts`, `src/routes/invoice.$id.tsx` |

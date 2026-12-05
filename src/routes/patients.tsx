@@ -6,6 +6,8 @@ import { addFamilyContact, addPatient, savePatientIntake, advancePatient, assign
 import { SERVICE_LINES } from "@/lib/enquiry";
 import { acceptCarePlan, declineCarePlan, reviseCarePlan, saveCarePlan, sendCarePlan, settleCarePlan, voidCarePlanSettlement } from "@/lib/api/care-plans";
 import { addPayment, reversePaymentEntry } from "@/lib/api/payments";
+import { cancelInvoiceFn, issueInvoice } from "@/lib/api/invoices";
+import { INVOICE_DUE_DAYS, STAGE_LABEL, addDays, invoiceStatus, invoiceTotals, lateInLastSixMonths, type Invoice, type InvoiceStage } from "@/lib/invoices";
 import { PAYMENT_METHODS, isReversed, ledgerTotals, settlementStatus, type PaymentMethod } from "@/lib/payments";
 import { todayIST } from "@/lib/leads";
 import { getPriceList } from "@/lib/api/price-list";
@@ -103,6 +105,7 @@ function PatientCard({ p }: { p: Patient }) {
       {closed && <p className="mt-3 text-xs text-muted-foreground">Care has closed. The care team was released and family WhatsApp updates have stopped; history is kept below.</p>}
       {p.tier && <p className="mt-2 text-xs text-muted-foreground">Supervision: {TIERS[p.tier].supervision}. Staff grade: {TIERS[p.tier].staff}.{p.careStart && ` Care started ${fmt(p.careStart)}.`}{p.lastNurseVisit && ` Last nurse visit ${fmt(p.lastNurseVisit)}.`}</p>}
       <CarePlanSection p={p} />
+      <InvoicesSection p={p} />
       <PaymentsSection p={p} />
       <CareTeam p={p} />
       <IntakeSection p={p} />
@@ -728,11 +731,15 @@ function PaymentsSection({ p }: { p: Patient }) {
 }
 
 function PaymentForm({ p, kind, plans, onDone }: { p: Patient; kind: "received" | "refund"; plans: CarePlan[]; onDone: () => void }) {
+  const st = useStore()!;
+  const today = todayIST();
+  const open = st.invoices.filter((i) => i.patientId === p.id && i.status === "issued").map((i) => ({ i, s: invoiceStatus(i, st.payments, today) })).filter((x) => x.s.balance > 0).sort((a, b) => a.i.dueOn.localeCompare(b.i.dueOn));
+  const [invoiceId, setInvoiceId] = useState(kind === "received" ? open[0]?.i.id ?? "" : "");
   const [f, setF] = useState({ amount: "", method: "upi" as PaymentMethod, reference: "", paidOn: todayIST(), payer: kind === "received" ? p.guardian : "", invoiceRef: "", note: "", planId: plans.find((c) => c.status === "accepted")?.id ?? "" });
   const amount = toPaise(f.amount);
   const save = async () => {
     if (!amount) return;
-    const ok = await run(() => addPayment({ data: { patientId: p.id, carePlanId: f.planId || null, kind, amountPaise: amount, method: f.method, reference: f.reference, paidOn: f.paidOn, payer: f.payer, invoiceRef: f.invoiceRef, note: f.note } }));
+    const ok = await run(() => addPayment({ data: { patientId: p.id, carePlanId: f.planId || null, kind, amountPaise: amount, method: f.method, reference: f.reference, paidOn: f.paidOn, payer: f.payer, invoiceRef: f.invoiceRef, note: f.note, invoiceId: invoiceId || null } }));
     if (ok) onDone();
   };
   return (
@@ -748,13 +755,156 @@ function PaymentForm({ p, kind, plans, onDone }: { p: Patient; kind: "received" 
       <label className="text-xs text-muted-foreground">For care plan
         <select className={inputCls} value={f.planId} onChange={(e) => setF({ ...f, planId: e.target.value })}><option value="">Not linked</option>{plans.map((c) => <option key={c.id} value={c.id}>v{c.version} · {rupees(c.totalPaise)}{c.status === "superseded" ? " (old)" : ""}</option>)}</select>
       </label>
-      <label className="text-xs text-muted-foreground">Invoice no.<input className={inputCls} maxLength={60} value={f.invoiceRef} onChange={(e) => setF({ ...f, invoiceRef: e.target.value })} /></label>
+      {kind === "received" && open.length > 0 && (
+        <label className="text-xs text-muted-foreground">Apply to invoice
+          <select className={inputCls} value={invoiceId} onChange={(e) => setInvoiceId(e.target.value)}><option value="">Not against an invoice</option>{open.map(({ i, s }) => <option key={i.id} value={i.id}>{i.number} · balance {rupees(s.balance)}</option>)}</select>
+        </label>
+      )}
+      <label className="text-xs text-muted-foreground">GST invoice no. (accounts)<input className={inputCls} maxLength={60} value={f.invoiceRef} onChange={(e) => setF({ ...f, invoiceRef: e.target.value })} /></label>
       <label className="text-xs text-muted-foreground">Note<input className={inputCls} maxLength={500} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></label>
       {amount === null && <p className="text-xs text-destructive sm:col-span-4">Enter the amount as a number.</p>}
       <div className="flex gap-2 sm:col-span-4">
         <button className={btnCls} disabled={!amount || f.reference.trim().length < 3} onClick={save}>{kind === "received" ? "Record payment" : "Record refund"}</button>
         <button className="text-xs text-muted-foreground underline" onClick={onDone}>Cancel</button>
       </div>
+    </div>
+  );
+}
+
+const STAGE_TONE: Record<InvoiceStage, "muted" | "green" | "primary" | "amber" | "red"> = { cancelled: "muted", paid: "green", due: "primary", reminder: "amber", call: "red", pause_notice: "red" };
+
+// Invoices with due dates (B1/B2): what's billed, paid and overdue, and the next follow-up step.
+function InvoicesSection({ p }: { p: Patient }) {
+  const s = useStore()!;
+  const staff = useSignedInStaff();
+  const plan = s.carePlans.find((c) => c.patientId === p.id && c.status === "accepted");
+  const invoices = s.invoices.filter((i) => i.patientId === p.id);
+  const [creating, setCreating] = useState(false);
+  const [cancelling, setCancelling] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+  if (!plan && invoices.length === 0) return null;
+  const today = todayIST();
+  const late = lateInLastSixMonths(invoices.filter((i) => i.status === "issued"), s.payments, today);
+  const cancel = async (id: string) => { if (await run(() => cancelInvoiceFn({ data: { id, reason } }))) { setCancelling(null); setReason(""); } };
+  const outstanding = invoices.filter((i) => i.status === "issued").reduce((sum, i) => sum + invoiceStatus(i, s.payments, today).balance, 0);
+  return (
+    <div className="mt-4 border-t border-border pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-sm font-medium">Invoices {invoices.length > 0 && <span className="text-xs font-normal text-muted-foreground">outstanding {rupees(outstanding)}</span>}</h4>
+        {plan && !creating && <button className="text-xs text-primary underline" onClick={() => setCreating(true)}>Create invoice</button>}
+      </div>
+      {late >= 2 && <p className="mt-1 text-xs"><Badge tone="red">{late} late payments in 6 months</Badge> Move this family to paying 14 days in advance (policy B2).</p>}
+      {creating && plan && <InvoiceForm p={p} plan={plan} existing={invoices} onDone={() => setCreating(false)} />}
+      {invoices.length > 0 && (
+        <ul className="mt-2 divide-y divide-border text-xs">
+          {invoices.map((i) => {
+            const st = invoiceStatus(i, s.payments, today);
+            return (
+              <li key={i.id} className={`flex flex-wrap items-center justify-between gap-2 py-1.5 ${i.status === "cancelled" ? "text-muted-foreground" : ""}`}>
+                <span><strong className="font-medium">{i.number}</strong> · {fmt(i.periodStart)} – {fmt(i.periodEnd)}{i.extra && " (extra)"} · {rupees(i.totalPaise)} · paid {rupees(st.paid)}{st.balance > 0 && i.status === "issued" && ` · balance ${rupees(st.balance)} due ${fmt(i.dueOn)}`}{i.status === "cancelled" && ` · cancelled: ${i.cancelReason}`}</span>
+                <span className="flex items-center gap-3">
+                  <Badge tone={STAGE_TONE[st.stage]}>{STAGE_LABEL[st.stage]}</Badge>
+                  <a className="text-primary underline" href={`/invoice/${i.id}`} target="_blank" rel="noopener">Print</a>
+                  {staff?.role === "admin" && i.status === "issued" && cancelling !== i.id && <button className="text-muted-foreground underline" onClick={() => setCancelling(i.id)}>Cancel…</button>}
+                </span>
+                {cancelling === i.id && (
+                  <span className="flex w-full flex-wrap items-end gap-2">
+                    <input className={`${inputCls} max-w-sm`} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why? e.g. Wrong number of days — re-issued" aria-label="Reason for cancelling" />
+                    <button className="rounded-md bg-destructive px-3 py-2 text-xs font-medium text-destructive-foreground" disabled={!reason.trim()} onClick={() => cancel(i.id)}>Cancel invoice</button>
+                    <button className="underline" onClick={() => setCancelling(null)}>Keep it</button>
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="mt-1 text-[11px] text-muted-foreground">Due {INVOICE_DUE_DAYS} days after the invoice date. Overdue: reminder → call on day 3 → 48 h pause notice from day 7 (B2). Issued invoices can't be edited — an admin cancels with a reason and you issue a new one.</p>
+    </div>
+  );
+}
+
+type InvLine = { label: string; qty: string; unit: string; price: string };
+
+function defaultPeriod(p: Patient, plan: CarePlan, existing: Invoice[], today: string) {
+  const billed = existing.filter((i) => i.status === "issued" && !i.extra).map((i) => i.periodEnd).sort().at(-1);
+  const start = billed ? addDays(billed, 1) : plan.startOn ?? today;
+  const days = PACKAGE_DAYS[plan.package];
+  if (days) return { start, end: addDays(start, days - 1) };
+  if (plan.package === "per_shift") return { start, end: today < start ? start : today };
+  if (plan.package === "one_time") return { start, end: start };
+  const y = Number(start.slice(0, 4)), m = Number(start.slice(5, 7));
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return { start, end: `${start.slice(0, 8)}${String(last).padStart(2, "0")}` }; // to the end of that month
+}
+
+function InvoiceForm({ p, plan, existing, onDone }: { p: Patient; plan: CarePlan; existing: Invoice[]; onDone: () => void }) {
+  const s = useStore()!;
+  const today = todayIST();
+  const d = defaultPeriod(p, plan, existing, today);
+  const [period, setPeriod] = useState(d);
+  const shiftsIn = (a: string, b: string) => s.shifts.filter((x) => x.patientId === p.id && x.date.slice(0, 10) >= a && x.date.slice(0, 10) <= b).length;
+  const initialLines = (): InvLine[] => plan.lineItems.map((l) => ({ label: l.label, qty: String(plan.package === "per_shift" ? Math.max(1, shiftsIn(d.start, d.end)) : l.qty), unit: l.unit, price: String(l.unitPricePaise / 100) }));
+  const [lines, setLines] = useState<InvLine[]>(initialLines);
+  const [issuedOn, setIssuedOn] = useState(today);
+  const [dueOn, setDueOn] = useState(addDays(today, INVOICE_DUE_DAYS));
+  const [billTo, setBillTo] = useState(p.guardian || p.name);
+  const [discount, setDiscount] = useState(plan.discountPaise ? String(plan.discountPaise / 100) : "");
+  const [gst, setGst] = useState<0 | 5 | 12 | 18>(plan.gstPercent);
+  const [notes, setNotes] = useState("");
+  const [extra, setExtra] = useState(false);
+  const parsed = lines.filter((l) => l.label.trim() || l.price).map((l) => ({ label: l.label.trim(), qty: Math.max(1, parseInt(l.qty, 10) || 1), unit: l.unit.trim(), unitPricePaise: toPaise(l.price), priceItemId: null as string | null, listPricePaise: null as number | null }));
+  const bad = parsed.length === 0 || parsed.some((l) => l.unitPricePaise === null || !l.label) || toPaise(discount) === null;
+  const items = parsed.filter((l): l is LineItem => l.unitPricePaise !== null);
+  const t = invoiceTotals(items, toPaise(discount) ?? 0, gst);
+  const setLine = (i: number, patch: Partial<InvLine>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  const save = async () => {
+    const ok = await run(() => issueInvoice({ data: { patientId: p.id, carePlanId: plan.id, issuedOn, periodStart: period.start, periodEnd: period.end, dueOn, billTo, lineItems: items, discountPaise: toPaise(discount) ?? 0, gstPercent: gst, notes, extra } }));
+    if (ok) onDone();
+  };
+  return (
+    <div className="mt-2 space-y-3 rounded-md border border-primary/40 p-3">
+      <p className="text-sm font-medium">New invoice <span className="text-xs font-normal text-muted-foreground">from care plan v{plan.version} ({PACKAGES[plan.package]}) — check quantities for paused days or extras</span></p>
+      <div className="grid gap-3 sm:grid-cols-5">
+        <label className="text-xs text-muted-foreground">Period from<input type="date" className={inputCls} value={period.start} onChange={(e) => setPeriod({ ...period, start: e.target.value })} /></label>
+        <label className="text-xs text-muted-foreground">to<input type="date" className={inputCls} value={period.end} onChange={(e) => setPeriod({ ...period, end: e.target.value })} /></label>
+        <label className="text-xs text-muted-foreground">Invoice date<input type="date" max={today} className={inputCls} value={issuedOn} onChange={(e) => { setIssuedOn(e.target.value); setDueOn(addDays(e.target.value, INVOICE_DUE_DAYS)); }} /></label>
+        <label className="text-xs text-muted-foreground">Due on<input type="date" min={issuedOn} className={inputCls} value={dueOn} onChange={(e) => setDueOn(e.target.value)} /></label>
+        <label className="text-xs text-muted-foreground">Bill to<input className={inputCls} maxLength={200} value={billTo} onChange={(e) => setBillTo(e.target.value)} /></label>
+      </div>
+      {plan.package === "per_shift" && <p className="text-xs text-muted-foreground">{shiftsIn(period.start, period.end)} shifts logged in this period (daily care log).</p>}
+      <div className="space-y-2">
+        {lines.map((l, i) => (
+          <div key={i} className="grid grid-cols-[minmax(0,1fr)_64px_90px_110px_auto] items-end gap-2">
+            <label className="text-xs text-muted-foreground">Item<input className={inputCls} value={l.label} onChange={(e) => setLine(i, { label: e.target.value })} /></label>
+            <label className="text-xs text-muted-foreground">Qty<input inputMode="numeric" className={inputCls} value={l.qty} onChange={(e) => setLine(i, { qty: e.target.value.replace(/\D/g, "") })} /></label>
+            <label className="text-xs text-muted-foreground">Unit<input className={inputCls} value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })} /></label>
+            <label className="text-xs text-muted-foreground">Price each (₹)<input inputMode="decimal" className={inputCls} value={l.price} onChange={(e) => setLine(i, { price: e.target.value })} /></label>
+            <button className="pb-2 text-xs text-muted-foreground underline" onClick={() => setLines(lines.filter((_, j) => j !== i))}>Remove</button>
+          </div>
+        ))}
+        <button className="text-xs text-primary underline" onClick={() => setLines([...lines, { label: "", qty: "1", unit: "", price: "" }])}>+ Add line (extra hours, equipment, consumables…)</button>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-4">
+        <label className="text-xs text-muted-foreground">Discount (₹)<input inputMode="decimal" className={inputCls} value={discount} placeholder="0" onChange={(e) => setDiscount(e.target.value)} /></label>
+        <label className="text-xs text-muted-foreground">GST
+          <select className={inputCls} value={gst} onChange={(e) => setGst(Number(e.target.value) as 0 | 5 | 12 | 18)}>{GST_RATES.map((r) => <option key={r} value={r}>{r}%</option>)}</select>
+        </label>
+        <label className="text-xs text-muted-foreground sm:col-span-2">Note on the invoice<input className={inputCls} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Includes 2 paused hospital days at no charge" /></label>
+      </div>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-primary" checked={extra} onChange={(e) => setExtra(e.target.checked)} />Extra invoice — may overlap a period already billed (extra hours, equipment)</label>
+      <dl className="grid max-w-xs grid-cols-2 gap-x-4 gap-y-1 text-sm">
+        <dt className="text-muted-foreground">Subtotal</dt><dd className="text-right">{rupees(t.subtotal)}</dd>
+        {t.discount > 0 && <><dt className="text-muted-foreground">Discount</dt><dd className="text-right">− {rupees(t.discount)}</dd></>}
+        {gst > 0 && <><dt className="text-muted-foreground">GST {gst}%</dt><dd className="text-right">{rupees(t.gst)}</dd></>}
+        <dt className="font-medium">Total</dt><dd className="text-right font-medium">{rupees(t.total)}</dd>
+      </dl>
+      {bad && <p className="text-xs text-destructive">Every line needs a description and a valid price.</p>}
+      <div className="flex gap-2">
+        <button className={btnCls} disabled={bad || t.total <= 0 || !billTo.trim()} onClick={save}>Issue invoice</button>
+        <button className="text-xs text-muted-foreground underline" onClick={onDone}>Cancel</button>
+      </div>
+      <p className="text-xs text-muted-foreground">Once issued it gets the next invoice number and can't be edited.</p>
     </div>
   );
 }

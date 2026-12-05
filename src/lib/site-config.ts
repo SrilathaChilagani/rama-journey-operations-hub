@@ -21,6 +21,14 @@ export const SITE_CONFIG = {
   grievanceOfficerName: "Pavan Kumar Chilagani",
   privacyEmail: "admin@ramacares.in",
   privacyPhone: "+91 91826 83228",
+  // ---- Invoices (/invoice/$id). [TO SET] by the owner with the CA. Empty values aren't printed. ----
+  // With a GSTIN the invoice prints as "Tax invoice" with CGST/SGST; without one, as "Invoice".
+  gstin: "",
+  sacCode: "",            // e.g. the SAC your CA confirms for home healthcare services
+  invoiceAddress: "",     // registered office / billing address printed on invoices
+  upiId: "",              // e.g. "ramacares@okhdfcbank" — shown under "How to pay"
+  bankDetails: "",        // e.g. "TRICON CODE PRIVATE LIMITED · A/c 1234… · IFSC HDFC0…"
+
   // ---- Terms of service (/terms). "draft" = banner + noindex + not in the footer. Set to
   // "approved" only after the lawyer has signed off every [T1]…[T19] point in
   // docs/terms-legal-review.md, and update termsUpdated. ----

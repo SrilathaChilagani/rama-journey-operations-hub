@@ -10,6 +10,8 @@ export type Payment = {
   id: string; patientId: string; carePlanId: string | null; kind: PaymentKind; amountPaise: number; method: PaymentMethod;
   reference: string; paidOn: string; payer: string; invoiceRef: string; note: string; reversesId: string | null;
   recordedBy: string | null; createdAt: string;
+  /** The console invoice this payment settles (optional). */
+  invoiceId: string | null;
 };
 
 /** Refunds must be paid within 7 working days of the settlement (policy B6). */

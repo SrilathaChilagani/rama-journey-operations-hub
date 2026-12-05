@@ -399,3 +399,22 @@
   stored per payment).
 - **Consequences:** Working days ignore public holidays. No invoices/dues schedule for regular
   monthly billing yet (B2 dues are tracked manually).
+
+## ADR-027: Invoices and due dates (policies B1/B2)
+- **Date:** 2026-12-04 (Claude Code)
+- **Status:** Accepted (extends ADR-026)
+- **Context:** Late payments (B2) were tracked by hand; no invoices or due dates in the console.
+- **Decision:** Migration 015. `invoices` numbered `RC/<FY>/<seq>` per April–March financial year from
+  `invoice_counters`, assigned in the same INSERT (gapless, never reused). Row trigger: no deletes; the
+  only update allowed is issued → cancelled (admin, reason; refused while payments are applied).
+  Lines default from the accepted plan (per-shift plans: qty = shift logs in the period); period default
+  continues after the last non-extra invoice; due = issue + 3 days; non-extra invoices can't overlap a
+  billed period. `payments.invoice_id` links money received to an invoice. Rules `src/lib/invoices.ts`:
+  `invoiceStatus` (paid / balance / stage due → reminder (day 1) → call (day 3) → pause_notice (day 7)),
+  `lateInLastSixMonths` (≥2 → move to 14 days in advance). UI: patient Invoices section, printable
+  `/invoice/$id` ("Tax invoice" + CGST/SGST only when `SITE_CONFIG.gstin` is set), Overview "Invoices
+  overdue", family portal "Bills". Settings `gstin`, `sacCode`, `invoiceAddress`, `upiId`, `bankDetails`
+  are [TO SET] with the CA. Audit: `invoice.issued` (recordAudit — the numbering CTE can't nest inside
+  auditedQuery), `invoice.cancelled`.
+- **Consequences:** Whether these serve as GST tax invoices is for the CA (format, numbering, SAC).
+  No automatic monthly generation or reminders sent to families yet (staff create and follow up).

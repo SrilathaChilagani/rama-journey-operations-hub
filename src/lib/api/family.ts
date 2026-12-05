@@ -6,6 +6,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { acceptPlan, listPlanRows } from "@/server/care-plans";
 import type { CarePlan } from "@/lib/care-plan";
+import { listInvoices } from "@/server/invoices";
+import { listPayments } from "@/server/payments";
+import { invoiceStatus } from "@/lib/invoices";
+import { todayIST } from "@/lib/leads";
 import type { Cadre, Severity, Tier } from "@/lib/care-rules";
 import { normalizePhone } from "@/lib/phone";
 import {
@@ -60,6 +64,7 @@ export type FamilyView = {
   concerns: { id: string; text: string; at: string; acknowledgedAt: string | null; resolvedAt: string | null; raisedBy: string }[];
   prefs: { daily: boolean; incidents: boolean };
   carePlan: CarePlan | null;
+  invoices: { id: string; number: string; issuedOn: string; periodStart: string; periodEnd: string; dueOn: string; totalPaise: number; paidPaise: number; balancePaise: number; overdue: boolean }[];
 };
 
 export const familyView = createServerFn({ method: "GET" })
@@ -107,6 +112,14 @@ export const familyView = createServerFn({ method: "GET" })
       concerns: concerns.map((k) => ({ id: k.id, text: k.text, at: iso(k.received_at)!, acknowledgedAt: iso(k.acknowledged_at), resolvedAt: iso(k.resolved_at), raisedBy: k.raised_by })),
       prefs: prefs ?? { daily: true, incidents: true },
       // The plan the family can see: the one sent to them, else the accepted one. Drafts stay internal.
+      invoices: await (async () => {
+        const [inv, pays] = await Promise.all([listInvoices(data.patientId), listPayments(data.patientId)]);
+        const today = todayIST();
+        return inv.filter((i) => i.status === "issued").map((i) => {
+          const st = invoiceStatus(i, pays, today);
+          return { id: i.id, number: i.number, issuedOn: i.issuedOn, periodStart: i.periodStart, periodEnd: i.periodEnd, dueOn: i.dueOn, totalPaise: i.totalPaise, paidPaise: st.paid, balancePaise: st.balance, overdue: st.daysOverdue > 0 };
+        });
+      })(),
       // Internal fields (why the price was negotiated, which staff wrote it) never go to the family.
       carePlan: (() => { const c = plans.find((x) => x.status === "sent") ?? plans.find((x) => x.status === "accepted"); return c ? { ...c, priceNote: "", createdBy: null } : null; })(),
     };

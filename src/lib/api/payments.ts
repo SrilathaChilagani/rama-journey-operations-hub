@@ -15,6 +15,7 @@ export const addPayment = createServerFn({ method: "POST" })
     patientId: id, carePlanId: id.nullable(), kind: z.enum(["received", "refund"]), amountPaise: z.number().int().min(1).max(1_000_000_000),
     method: z.enum(methods), reference: z.string().trim().min(3).max(100), paidOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     payer: z.string().max(100).default(""), invoiceRef: z.string().max(60).default(""), note: z.string().max(500).default(""),
+    invoiceId: id.nullable().default(null),
   }))
   .handler(async ({ data }) => recordPayment(await requireStaff(), data));
 

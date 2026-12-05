@@ -288,6 +288,22 @@ function Portal({ links }: { links: FamilyLink[] }) {
       <RequestStatus journeyStep={p.journeyStep} />
 
       {view.carePlan && <FamilyPlan plan={view.carePlan} patientId={patientId} onAccepted={load} />}
+      {view.invoices.length > 0 && (
+        <section className="home-container pt-10">
+          <div className="rounded-lg border border-border bg-card p-5">
+            <h2 className="text-lg font-semibold">Bills</h2>
+            <ul className="mt-3 divide-y divide-border text-sm">
+              {view.invoices.map((b) => (
+                <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span><span className="font-medium">{b.number}</span> <span className="text-muted-foreground">· {planDay(b.periodStart)} – {planDay(b.periodEnd)}</span></span>
+                  <span className="text-right">{rupees(b.totalPaise)} · {b.balancePaise === 0 ? <span className="text-green-700">paid</span> : <span className={b.overdue ? "font-semibold text-destructive" : ""}>{rupees(b.balancePaise)} due {planDay(b.dueOn)}</span>}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-muted-foreground">Questions about a bill? Message the care team or call {SITE_CONFIG.contactPhone || "us"}.</p>
+          </div>
+        </section>
+      )}
 
       <section className="home-container grid gap-5 py-10 md:grid-cols-3">
         <TeamCard title="Caregiver" person={view.caregiver} empty="We'll introduce your caregiver once the care plan is agreed." />

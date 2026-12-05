@@ -4,6 +4,7 @@ import { JOURNEY, nextNurseVisitDue } from "@/lib/care-rules";
 import { fmt, useStore } from "@/lib/store";
 import { rupees } from "@/lib/care-plan";
 import { settlementStatus } from "@/lib/payments";
+import { STAGE_LABEL, invoiceStatus } from "@/lib/invoices";
 import { todayIST } from "@/lib/leads";
 
 export const Route = createFileRoute("/console")({
@@ -25,6 +26,9 @@ function Index() {
   const refunds = s.settlements.filter((x) => !x.voidedAt)
     .map((x) => ({ x, st: settlementStatus(x, s.payments.filter((pm) => pm.carePlanId === x.carePlanId), today), name: s.patients.find((p) => p.id === x.patientId)?.name ?? "Patient" }))
     .filter((r) => r.st.refundOwed > 0).sort((a, b) => a.st.refundDueBy.localeCompare(b.st.refundDueBy));
+  const overdueInvoices = s.invoices.filter((i) => i.status === "issued")
+    .map((i) => ({ i, st: invoiceStatus(i, s.payments, today), name: s.patients.find((p) => p.id === i.patientId)?.name ?? "Patient" }))
+    .filter((r) => r.st.daysOverdue > 0).sort((a, b) => b.st.daysOverdue - a.st.daysOverdue);
   const stats = [
     { label: "Active patients", value: active.length },
     { label: "Awaiting assessment", value: s.patients.filter((p) => p.journeyStep <= 2).length },
@@ -63,6 +67,20 @@ function Index() {
           <Link to="/incidents" className="mt-3 inline-block text-sm text-primary underline">Go to incidents</Link>
         </Card>
       </div>
+      {overdueInvoices.length > 0 && (
+        <Card className="mt-6">
+          <h2 className="font-display text-xl">Invoices overdue</h2>
+          <p className="mt-1 text-xs text-muted-foreground">Policy B2: reminder the day after the due date, a call on day 3, 48 hours' pause notice from day 7.</p>
+          <ul className="mt-3 divide-y divide-border">
+            {overdueInvoices.map(({ i, st, name }) => (
+              <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                <span>{name} · {i.number} · {rupees(st.balance)} · {st.daysOverdue} day{st.daysOverdue === 1 ? "" : "s"} overdue</span>
+                <Badge tone={st.stage === "reminder" ? "amber" : "red"}>{STAGE_LABEL[st.stage]}</Badge>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       {refunds.length > 0 && (
         <Card className="mt-6">
           <h2 className="font-display text-xl">Refunds due</h2>
