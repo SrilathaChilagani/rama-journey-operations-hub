@@ -4,6 +4,9 @@
 > Session-state file for Claude Code.
 
 ## Current Focus
+- **2026-12-05:** CA/lawyer page https://claude.ai/artifact/GQDZantTJVPfehiL4k3hxg (Claude Doc): CA questions C1–C7, lawyer L1–L7, draft breach plan,
+  proposed retention schedule, provider DPA review. Next: owner shares it; when answers arrive, update
+  site-config/invoices/terms and build retention clean-up. Vercel Hobby → Pro and Sentry DPA are owner actions.
 - **2026-12-05:** Production-readiness review: software ready; launch blockers are owner items —
   UPI/bank details, lawyer-approved terms, prices, CA (GST/invoices), Telangana registration check,
   nurse/caregiver checks + insurance, one test-patient run. Next action: owner works through

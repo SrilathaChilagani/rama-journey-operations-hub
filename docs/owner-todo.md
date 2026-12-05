@@ -1,7 +1,7 @@
 # Rama Cares — owner's to-do list
 
 Things only the owner (or their CA / lawyer) can do. Claude Code keeps this list up to date: tick an
-item by telling Claude it's done. Newest additions are marked **new**. Last updated: 2026-12-04 (refund reminders).
+item by telling Claude it's done. Newest additions are marked **new**. Last updated: 2026-12-05 (CA/lawyer page, privacy drafts).
 
 ## Before the first family pays
 - [ ] **new — Fill in the UPI ID and bank details for the invoice's "How to pay" box.** Needed whether
@@ -13,6 +13,9 @@ item by telling Claude it's done. Newest additions are marked **new**. Last upda
 - [ ] **Add your standard prices** — Console → Price list; tick "Show on the website" for public ones.
 
 ## Legal
+- [ ] **new — Share "Rama Cares — launch questions for our CA and lawyer"** (https://claude.ai/artifact/GQDZantTJVPfehiL4k3hxg) with your CA and
+      lawyer via its Share menu. CA answers C1–C7; lawyer answers L1–L7 and reviews the breach plan,
+      retention periods and provider agreements in it. Tell Claude their answers.
 - [ ] **Share the lawyer brief** ("Rama Cares — Terms of service: brief for legal review",
       https://claude.ai/artifact/7aykWBvLTcLybQoEmUwdYq) with the lawyer via its Share menu.
 - [ ] **Send Claude the lawyer's approved wording** for T1–T19 and any changes to B1–B12 → Claude updates
@@ -21,6 +24,13 @@ item by telling Claude it's done. Newest additions are marked **new**. Last upda
       breach plan, retention periods, insurance).
 
 ## Accounts and settings
+- [ ] **new — Move Vercel to the Pro plan** (vercel.com → SrilathaChilagani's projects → Settings → Billing).
+      The project is on Hobby, which Vercel's data-processing agreement doesn't cover and which is meant
+      for non-commercial use.
+- [ ] **new — Accept Sentry's data-processing agreement** (sentry.io → Settings → Legal & Compliance).
+- [ ] **new — Save PDF copies** of the Neon, Vercel, Twilio, Resend, Sentry and Anthropic agreements
+      (links in the CA/lawyer page) in the company records.
+- [ ] **new — Name a deputy incident lead** for the breach plan (answer the comment in the CA/lawyer page).
 - [ ] **Anthropic credit for the SOP assistant** — console.anthropic.com → Plans & Billing (the key is
       already set; the assistant answers once there's credit). Then tell Claude to test it.
 - [ ] **Twilio Console (RamaCares account)** — low-balance alert / auto-recharge (Admin → Account billing);
