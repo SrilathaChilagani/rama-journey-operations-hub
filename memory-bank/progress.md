@@ -3,7 +3,7 @@
 > Source of truth for project status and the log of every change the user requests.
 > Update at the end of every session. Newest dated section at the bottom of "Done".
 
-Last updated: 2026-12-04 — Claude Code (refund reminders built; migration 018 pending)
+Last updated: 2026-12-04 — Claude Code (refund reminders live)
 
 ## ✅ Done / Working
 ### 2026-11-23
@@ -212,8 +212,8 @@ Last updated: 2026-12-04 — Claude Code (refund reminders built; migration 018 
   on it, then every overdue working day until the refund is recorded; family WhatsApp when a settlement
   with a refund is recorded and when the refund is paid (with reference). Runs in the 09:30 cron after
   payment reminders. Notices listed under the settlement summary. 186 tests pass, build OK. Templates
-  `rama_refund_staff/_scheduled/_paid` submitted; SIDs in `.env.local` + Vercel. **Migration 018 not
-  yet applied — don't push before it** (console + cron read `refund_notices`).
+  `rama_refund_staff/_scheduled/_paid` submitted; SIDs in `.env.local` + Vercel. Migration 018 applied,
+  deployed (`23f1546`), cron verified live.
 
 ## 🐞 Known Issues / Limitations
 - Invoice settings `gstin`, `sacCode`, `invoiceAddress`, `upiId`, `bankDetails` empty in `site-config.ts` — owner + CA to fill; CA to confirm the invoice format for GST.
@@ -328,4 +328,4 @@ Last updated: 2026-12-04 — Claude Code (refund reminders built; migration 018 
 | 2026-12-04 | Keep owner action items in a to-do list (incl. fill UPI ID + bank details before the first family pays) | Done — `docs/owner-todo.md` | `docs/owner-todo.md` |
 | 2026-12-04 | Automatic WhatsApp payment reminders | Done — migration 016 applied; deployed (`3407992`); Vercel cron registered (0 4 * * *); endpoint 401 without secret, 200 with; 3 templates **approved** | ADR-028, `db/migrations/016…`, `src/server/payment-reminders.ts`, `src/routes/api/cron/payment-reminders.ts`, `nitro.config.ts` |
 | 2026-12-04 | Automatic WhatsApp message for new invoices | Done — migration 017 applied, deployed (`a9e930d`); cron OK | ADR-028 addendum, `db/migrations/017…` |
-| 2026-12-04 | Automatic WhatsApp reminders for refunds due (staff until paid; family told when scheduled and when paid) | Built and committed locally; waiting on owner "apply migration 018", then push. 3 templates submitted (pending Meta) | ADR-029, `db/migrations/018_refund_notices.sql`, `src/server/refund-reminders.ts` |
+| 2026-12-04 | Automatic WhatsApp reminders for refunds due (staff until paid; family told when scheduled and when paid) | Done — migration 018 applied, deployed (`23f1546`); cron 401 without secret, 200 with (refunds included); `rama_refund_staff` + `_paid` approved, `_scheduled` pending | ADR-029, `db/migrations/018_refund_notices.sql`, `src/server/refund-reminders.ts` |

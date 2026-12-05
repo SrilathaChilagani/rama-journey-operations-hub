@@ -4,9 +4,8 @@
 > Session-state file for Claude Code.
 
 ## Current Focus
-- **2026-12-04:** Refund reminders (ADR-029) built, committed locally, NOT pushed. Next action: owner
-  says "apply migration 018" → apply, push, deploy, hit the cron with `CRON_SECRET`, check the 3 refund
-  templates' Meta approval.
+- **2026-12-04:** Refund reminders (ADR-029) LIVE — migration 018 applied, deployed, cron verified.
+  Next action: confirm Meta approves `rama_refund_scheduled` ("check WhatsApp templates").
 - **2026-12-03:** Booking form label alignment fixed — "Age (optional)" is now one inline hint
   (same style as "Care needs (optional)") and the name/age inputs share a top edge. Verified at
   320/375/1280 px; 3 booking tests pass; build OK. Presentation only, no validation or schema change.
