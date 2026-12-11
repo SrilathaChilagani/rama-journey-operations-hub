@@ -4,6 +4,9 @@
 > Session-state file for Claude Code.
 
 ## Current Focus
+- **2026-12-10:** Test data in the LIVE database for the owner's end-to-end test: staff login
+  srilathapratap12+staff@gmail.com and patient "TEST — Demo Patient". Remove/close both after testing; don't count
+  them in reports.
 - **2026-12-05:** CA/lawyer page https://claude.ai/artifact/GQDZantTJVPfehiL4k3hxg (Claude Doc): CA questions C1–C7, lawyer L1–L7, draft breach plan,
   proposed retention schedule, provider DPA review. Next: owner shares it; when answers arrive, update
   site-config/invoices/terms and build retention clean-up. Vercel Hobby → Pro and Sentry DPA are owner actions.
