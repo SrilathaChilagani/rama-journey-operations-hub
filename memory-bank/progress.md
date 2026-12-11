@@ -336,3 +336,4 @@ Last updated: 2026-12-10 — Claude Code (WhatsApp templates approved; projectio
 | 2026-12-10 | Check WhatsApp templates (is `rama_refund_scheduled` approved?) | Done — all 11 templates approved by WhatsApp | `scripts/twilio-wa-templates.ts` (read-only check) |
 | 2026-12-10 | Summarise the project + SOP as inputs for operating projections and budget | Done — summary given in chat (no code change); drivers taken from the SOP doc, B1–B12 and platform services | — |
 | 2026-12-10 | Put the projection/budget summary in a downloadable document | Done — Claude Doc https://claude.ai/artifact/Ai66xWZFXciK8wEpWzVJLM (download via its Export menu: Word/PDF) | — |
+| 2026-12-10 | Spreadsheet template with the projection/budget drivers | Done — Claude Sheet https://claude.ai/artifact/LeQHsJh2kpSgApTrXAcpFo (Inputs, Unit economics, 24-month Projection; inputs blank = [TO SET]; downloads as .xlsx) | — |
