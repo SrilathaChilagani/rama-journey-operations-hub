@@ -64,6 +64,8 @@ describe("refund notices", () => {
   it("family told the refund is approved and by when, once", async () => {
     state.today = "2026-12-04"; // Friday
     ({ id: settlementId } = await settleEarlyEnd(admin, { carePlanId: planId, endedOn: "2026-12-04", daysUsed: 4, paidPaise: 4800000, standardDailyPaise: 200000, noticeWaived: false, waiverNote: "", otherDeductionsPaise: 0, deductionNote: "" }));
+    // The refund deadline counts from the settlement's created_at (the real clock), so pin it to the test's "today".
+    await sql(`update plan_settlements set created_at = '2026-12-04T10:00:00+05:30' where id = $1`, [settlementId]);
     expect(await notifyRefundScheduled(settlementId)).toEqual({ attempted: 1, sent: 1 }); // refund 48,000 − 12,000 = ₹36,000
     const f = wa().at(-1)!;
     expect([f.get("To"), f.get("ContentSid")]).toEqual(["whatsapp:+919000000020", "HXsch"]);

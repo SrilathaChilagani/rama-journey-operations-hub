@@ -4,6 +4,9 @@
 > Session-state file for Claude Code.
 
 ## Current Focus
+- **2026-12-10:** Mobile app phase 1 LIVE (ADR-030): https://ramacares.in/app is the installed app's home.
+  Next action: owner installs it on Android + iPhone and tries both portals; phase 2 (store apps via
+  Capacitor + push) starts when the owner has Google Play + Apple organisation developer accounts.
 - **2026-12-10:** Test data in the LIVE database for the owner's end-to-end test: staff login
   srilathapratap12+staff@gmail.com and patient "TEST — Demo Patient". Remove/close both after testing; don't count
   them in reports.

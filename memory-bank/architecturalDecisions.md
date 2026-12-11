@@ -460,3 +460,21 @@
 - **Consequences:** Until Meta approves the three templates, WhatsApp sends fail (staff email still
   goes). A refund recorded without a plan link doesn't send the paid notice.
 
+## ADR-030: Mobile apps — installable web app first, store apps by wrapping the same site
+- **Date:** 2026-12-10 (Claude Code)
+- **Status:** Accepted (phase 1 built; phase 2 waits on owner's store accounts)
+- **Context:** Owner wants Android and iPhone apps so patients, families, staff and admins reach their
+  portals quickly, reusing the website's functionality. A separate native app (React Native) would
+  duplicate every screen and rule; the SOP must stay in one place (`care-rules.ts`, server checks).
+- **Decision:** Phase 1 — make ramacares.in an installable app (PWA): web manifest, icons, a service
+  worker that caches only an offline page (no patient or account data on the phone), and `/app` as the
+  app's home (one tap to `/family` or `/console`, remembers the last portal, install instructions).
+  Phase 2 — publish Play Store and App Store apps with Capacitor loading the live site, adding native
+  push notifications (and optionally biometric unlock) so Apple doesn't reject it as "just a website"
+  (guideline 4.2). Same logins, same server, no second codebase of screens.
+- **Consequences:** Phase 1 works today with no store accounts or fees; iPhone install is manual (Share →
+  Add to Home Screen). Phase 2 needs owner-held developer accounts under TRICON CODE PRIVATE LIMITED
+  (Apple Developer Program for organisations needs a D-U-N-S number; Google Play organisation account),
+  store listings, privacy labels / Data safety form, health-app declarations and an account-deletion
+  route. WhatsApp stays the main alert channel until push exists.
+

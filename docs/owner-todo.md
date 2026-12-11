@@ -52,6 +52,11 @@ item by telling Claude it's done. Newest additions are marked **new**. Last upda
 - [ ] Handovers & tasks, Enquiries & leads (note, follow-up, mark lost).
 
 ## Later (when it makes sense)
+- [ ] **new — Store apps (phase 2 of the mobile app).** When you want Rama Cares in the Play Store and App
+      Store, open developer accounts in the company's name (TRICON CODE PRIVATE LIMITED): Google Play
+      Console (organisation account) and Apple Developer Program (organisation — needs a free D-U-N-S
+      number, which takes a week or two). Then tell Claude to build the store apps. Until then, families and
+      staff install the app from https://ramacares.in/app.
 - [ ] **Razorpay** — once the terms are approved and you have families abroad or 20–30+ payments a month.
       Its KYC (company PAN, GST, incorporation, company bank account) takes a few days, so it can start early.
 - [ ] Prices and caregiver pay (still `[TO SET]`).

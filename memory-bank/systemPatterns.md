@@ -48,6 +48,12 @@ typecheck `npx tsc --noEmit`.
 | `/sop-assistant` (staff only) | `src/routes/sop-assistant.tsx` |
 | `/family` (family portal) | `src/routes/family.tsx` |
 | `/privacy` (public) | `src/routes/privacy.tsx` |
+| `/app` (installed-app home: portal chooser + install help, noindex) | `src/routes/app.tsx` |
+
+**Installable app (ADR-030):** `public/manifest.webmanifest` (start_url `/app`, shortcuts Family /
+Staff), `public/icons/` (192, 512, apple-touch 180 from `whatsapp-profile.png`), `public/sw.js`
+(registered in `__root.tsx`, production only) caches ONLY `offline.html` + its icon — never pages,
+API responses or patient data. Bump `CACHE` in sw.js if the offline page changes.
 
 ## Data model (`src/lib/store.ts`)
 - Types: `Patient`, `Caregiver`, `ShiftLog`, `Incident`, `Complaint`, `State`.

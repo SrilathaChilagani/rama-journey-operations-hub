@@ -3,7 +3,7 @@
 > Source of truth for project status and the log of every change the user requests.
 > Update at the end of every session. Newest dated section at the bottom of "Done".
 
-Last updated: 2026-12-10 — Claude Code (WhatsApp templates approved; projection/budget summary)
+Last updated: 2026-12-10 — Claude Code (installable mobile app, phase 1)
 
 ## ✅ Done / Working
 ### 2026-11-23
@@ -217,8 +217,17 @@ Last updated: 2026-12-10 — Claude Code (WhatsApp templates approved; projectio
 ### 2026-12-10
 - WhatsApp template check (`bun run wa:twilio-templates`): all 11 Twilio templates approved,
   including `rama_refund_scheduled`, so family refund-scheduled messages can now be delivered.
+- Installable app, phase 1 (ADR-030): manifest, icons, offline-only service worker, `/app` portal
+  chooser with install help. Build OK; 186 tests pass; `/app`, manifest, sw.js, icons served (dev
+  server); layout checked at 500 px.
+- Fixed a date-dependent test: `refund-reminders.test.ts` now pins the settlement's `created_at`
+  (deadline counts from it), so it no longer fails after 4 Dec 2026. Production code unchanged.
 
 ## 🐞 Known Issues / Limitations
+- **Refund deadline uses the UTC date** of the settlement (`s.createdAt.slice(0, 10)` in
+  `src/lib/payments.ts`): a settlement made 00:00–05:29 India time counts from the previous day, so the
+  deadline is one day earlier (stricter, not later). Fix by converting to IST if it matters.
+- **iPhone app install is manual** (Safari → Share → Add to Home Screen) until store apps exist (ADR-030).
 - **Vercel project on Hobby plan** — its DPA covers only Pro/Enterprise and Hobby is non-commercial; owner to upgrade to Pro before launch.
 - **Sentry DPA not yet accepted** (opt-in, unlike the other providers).
 - No automatic data retention clean-up yet — periods proposed (CA/lawyer page), awaiting confirmation.
@@ -340,3 +349,4 @@ Last updated: 2026-12-10 — Claude Code (WhatsApp templates approved; projectio
 | 2026-12-10 | Test logins for staff/admin/family/patient + portal links and flows | Done — answered in chat; no global login exists (by design); one admin login in DB, 0 patients; ADMIN_PORTAL_DEFAULT_PASSWORD / ADMIN_ALLOWED_EMAILS in .env.local were unused (removed same day) | — |
 | 2026-12-10 | Create a test staff login and a test patient | Done — staff login srilathapratap12+staff@gmail.com (role staff, password only, no SMS; password given to owner in chat, not stored here); patient "TEST — Demo Patient" (Post-hospitalisation, step 1, no tier), audit-logged under the owner. Close/remove after testing | live database |
 | 2026-12-10 | Delete unused ADMIN_PORTAL_DEFAULT_PASSWORD / ADMIN_ALLOWED_EMAILS from .env.local | Done — removed locally (no code used them); Vercel not checked (CLI project not linked) | `.env.local` (git-ignored) |
+| 2026-12-10 | Android + iPhone apps reusing the website, quick navigation to each portal | Phase 1 Done (installable app + `/app` portal home, deployed via `main`); phase 2 (Play Store / App Store via Capacitor + push) waits on owner's developer accounts | ADR-030, `public/manifest.webmanifest`, `public/sw.js`, `public/icons/`, `src/routes/app.tsx`, `src/routes/__root.tsx` |
