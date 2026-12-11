@@ -3,7 +3,7 @@
 > Source of truth for project status and the log of every change the user requests.
 > Update at the end of every session. Newest dated section at the bottom of "Done".
 
-Last updated: 2026-12-10 — Claude Code (WhatsApp templates: all 11 approved)
+Last updated: 2026-12-10 — Claude Code (WhatsApp templates approved; projection/budget summary)
 
 ## ✅ Done / Working
 ### 2026-11-23
@@ -334,3 +334,4 @@ Last updated: 2026-12-10 — Claude Code (WhatsApp templates: all 11 approved)
 | 2026-12-05 | Is the platform ready for production? (review) | Done — software ready; launch blockers are owner/legal items (see activeContext); stale checklist + known issues corrected | `docs/compliance-checklist.md` |
 | 2026-12-05 | Shareable page for CA + lawyer; DPDP breach plan, retention schedule, provider DPAs | Done — Claude Doc https://claude.ai/artifact/GQDZantTJVPfehiL4k3hxg (C1–C7, L1–L7, breach plan, retention, DPAs); owner to share, upgrade Vercel to Pro, accept Sentry DPA | `docs/owner-todo.md`, `docs/compliance-checklist.md` |
 | 2026-12-10 | Check WhatsApp templates (is `rama_refund_scheduled` approved?) | Done — all 11 templates approved by WhatsApp | `scripts/twilio-wa-templates.ts` (read-only check) |
+| 2026-12-10 | Summarise the project + SOP as inputs for operating projections and budget | Done — summary given in chat (no code change); drivers taken from the SOP doc, B1–B12 and platform services | — |
