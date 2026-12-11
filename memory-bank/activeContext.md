@@ -12,7 +12,7 @@
   nurse/caregiver checks + insurance, one test-patient run. Next action: owner works through
   `docs/owner-todo.md`.
 - **2026-12-04:** Refund reminders (ADR-029) LIVE — migration 018 applied, deployed, cron verified.
-  Next action: confirm Meta approves `rama_refund_scheduled` ("check WhatsApp templates").
+  2026-12-10: all 11 WhatsApp templates approved, incl. `rama_refund_scheduled`. Nothing pending.
 - **2026-12-03:** Booking form label alignment fixed — "Age (optional)" is now one inline hint
   (same style as "Care needs (optional)") and the name/age inputs share a top edge. Verified at
   320/375/1280 px; 3 booking tests pass; build OK. Presentation only, no validation or schema change.

@@ -3,7 +3,7 @@
 > Source of truth for project status and the log of every change the user requests.
 > Update at the end of every session. Newest dated section at the bottom of "Done".
 
-Last updated: 2026-12-05 — Claude Code (CA/lawyer page, DPDP privacy drafts)
+Last updated: 2026-12-10 — Claude Code (WhatsApp templates: all 11 approved)
 
 ## ✅ Done / Working
 ### 2026-11-23
@@ -214,6 +214,9 @@ Last updated: 2026-12-05 — Claude Code (CA/lawyer page, DPDP privacy drafts)
   payment reminders. Notices listed under the settlement summary. 186 tests pass, build OK. Templates
   `rama_refund_staff/_scheduled/_paid` submitted; SIDs in `.env.local` + Vercel. Migration 018 applied,
   deployed (`23f1546`), cron verified live.
+### 2026-12-10
+- WhatsApp template check (`bun run wa:twilio-templates`): all 11 Twilio templates approved,
+  including `rama_refund_scheduled`, so family refund-scheduled messages can now be delivered.
 
 ## 🐞 Known Issues / Limitations
 - **Vercel project on Hobby plan** — its DPA covers only Pro/Enterprise and Hobby is non-commercial; owner to upgrade to Pro before launch.
@@ -330,3 +333,4 @@ Last updated: 2026-12-05 — Claude Code (CA/lawyer page, DPDP privacy drafts)
 | 2026-12-04 | Automatic WhatsApp reminders for refunds due (staff until paid; family told when scheduled and when paid) | Done — migration 018 applied, deployed (`23f1546`); cron 401 without secret, 200 with (refunds included); `rama_refund_staff` + `_paid` approved, `_scheduled` pending | ADR-029, `db/migrations/018_refund_notices.sql`, `src/server/refund-reminders.ts` |
 | 2026-12-05 | Is the platform ready for production? (review) | Done — software ready; launch blockers are owner/legal items (see activeContext); stale checklist + known issues corrected | `docs/compliance-checklist.md` |
 | 2026-12-05 | Shareable page for CA + lawyer; DPDP breach plan, retention schedule, provider DPAs | Done — Claude Doc https://claude.ai/artifact/GQDZantTJVPfehiL4k3hxg (C1–C7, L1–L7, breach plan, retention, DPAs); owner to share, upgrade Vercel to Pro, accept Sentry DPA | `docs/owner-todo.md`, `docs/compliance-checklist.md` |
+| 2026-12-10 | Check WhatsApp templates (is `rama_refund_scheduled` approved?) | Done — all 11 templates approved by WhatsApp | `scripts/twilio-wa-templates.ts` (read-only check) |
