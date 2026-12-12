@@ -4,6 +4,8 @@
 > Session-state file for Claude Code.
 
 ## Current Focus
+- **2026-12-12:** Staff "Forgot password?" LIVE (ADR-032). Next action: owner resets her own admin password
+  via /console → Forgot password? (first real test), then continues the end-to-end test run.
 - **2026-12-12:** Store apps built (ADR-031, `mobile/README.md`); push code live but OFF until FCM_* / APNS_*
   are set; migration 019 applied. **PAUSED on the owner**, who will do the steps later: the full
   step-by-step list (A try APK → B Firebase → C Apple → D Google Play → E release) is in

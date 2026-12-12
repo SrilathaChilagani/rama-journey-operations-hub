@@ -22,6 +22,7 @@ import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as PatientsRouteImport } from './routes/patients'
 import { Route as PricesRouteImport } from './routes/prices'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ShiftsRouteImport } from './routes/shifts'
 import { Route as SopAssistantRouteImport } from './routes/sop-assistant'
 import { Route as StaffRouteImport } from './routes/staff'
@@ -100,6 +101,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
   path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ShiftsRoute = ShiftsRouteImport.update({
   id: '/shifts',
   path: '/shifts',
@@ -175,6 +181,7 @@ export interface FileRoutesByFullPath {
   '/patients': typeof PatientsRoute
   '/prices': typeof PricesRoute
   '/privacy': typeof PrivacyRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/shifts': typeof ShiftsRoute
   '/sop-assistant': typeof SopAssistantRoute
   '/staff': typeof StaffRoute
@@ -202,6 +209,7 @@ export interface FileRoutesByTo {
   '/patients': typeof PatientsRoute
   '/prices': typeof PricesRoute
   '/privacy': typeof PrivacyRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/shifts': typeof ShiftsRoute
   '/sop-assistant': typeof SopAssistantRoute
   '/staff': typeof StaffRoute
@@ -230,6 +238,7 @@ export interface FileRoutesById {
   '/patients': typeof PatientsRoute
   '/prices': typeof PricesRoute
   '/privacy': typeof PrivacyRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/shifts': typeof ShiftsRoute
   '/sop-assistant': typeof SopAssistantRoute
   '/staff': typeof StaffRoute
@@ -259,6 +268,7 @@ export interface FileRouteTypes {
     | '/patients'
     | '/prices'
     | '/privacy'
+    | '/reset-password'
     | '/shifts'
     | '/sop-assistant'
     | '/staff'
@@ -286,6 +296,7 @@ export interface FileRouteTypes {
     | '/patients'
     | '/prices'
     | '/privacy'
+    | '/reset-password'
     | '/shifts'
     | '/sop-assistant'
     | '/staff'
@@ -313,6 +324,7 @@ export interface FileRouteTypes {
     | '/patients'
     | '/prices'
     | '/privacy'
+    | '/reset-password'
     | '/shifts'
     | '/sop-assistant'
     | '/staff'
@@ -341,6 +353,7 @@ export interface RootRouteChildren {
   PatientsRoute: typeof PatientsRoute
   PricesRoute: typeof PricesRoute
   PrivacyRoute: typeof PrivacyRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   ShiftsRoute: typeof ShiftsRoute
   SopAssistantRoute: typeof SopAssistantRoute
   StaffRoute: typeof StaffRoute
@@ -448,6 +461,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/shifts': {
       id: '/shifts'
       path: '/shifts'
@@ -549,6 +569,7 @@ const rootRouteChildren: RootRouteChildren = {
   PatientsRoute: PatientsRoute,
   PricesRoute: PricesRoute,
   PrivacyRoute: PrivacyRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   ShiftsRoute: ShiftsRoute,
   SopAssistantRoute: SopAssistantRoute,
   StaffRoute: StaffRoute,

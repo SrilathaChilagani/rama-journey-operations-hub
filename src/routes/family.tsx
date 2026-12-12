@@ -126,7 +126,7 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
         ) : (
           <form onSubmit={submit}>
             <h2 className="text-xl font-semibold">Sign in</h2>
-            <p className="mt-2 text-sm text-muted-foreground">Use the mobile number you gave our care team. We'll text you a 6-digit code.</p>
+            <p className="mt-2 text-sm text-muted-foreground">Use the mobile number you gave our care team. We'll text you a 6-digit code — there's no password to remember. Changed your number? Ask your Care Manager to update it.</p>
             <label className="mt-6 block text-xs font-medium">Mobile number
               <input required type="tel" autoComplete="tel" inputMode="tel" className={field} placeholder="+91 98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} />
             </label>

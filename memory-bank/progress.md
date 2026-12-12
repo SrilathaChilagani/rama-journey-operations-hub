@@ -3,7 +3,7 @@
 > Source of truth for project status and the log of every change the user requests.
 > Update at the end of every session. Newest dated section at the bottom of "Done".
 
-Last updated: 2026-12-12 — Claude Code (store apps + push built)
+Last updated: 2026-12-12 — Claude Code (staff forgot password)
 
 ## ✅ Done / Working
 ### 2026-11-23
@@ -229,6 +229,10 @@ Last updated: 2026-12-12 — Claude Code (store apps + push built)
   wording, registration after staff sign-in / family consent, unregister on sign-out, pushes alongside
   WhatsApp/email. 196 tests pass (10 new push tests), tsc clean, build OK. Privacy page lists app
   notifications + Google/Apple push (updated 12 Dec 2026). Push stays off until FCM_* / APNS_* are set.
+- Staff "Forgot password?" (ADR-032): emailed single-use 30-minute link, `/reset-password`, migration 020
+  (applied to production), audit events, sign-out everywhere after reset. 5 new tests (caught and fixed a
+  rate-limit bug before release); 201 tests pass; tsc clean; build OK; sign-in and expired-link screens
+  checked in the browser. Family sign-in now says there's no password (phone + SMS code).
 
 ## 🐞 Known Issues / Limitations
 - **Store apps not run on a device or emulator yet.** This Mac's Android emulator and system images are
@@ -363,3 +367,4 @@ Last updated: 2026-12-12 — Claude Code (store apps + push built)
 | 2026-12-12 | Start building the store apps | In progress — apps + push built and tested in code, migration 019 applied; release waits on Firebase / Apple / Play accounts and a device test | ADR-031, `mobile/`, `db/migrations/019_push_devices.sql`, `src/server/push.ts`, `src/lib/push-messages.ts`, `src/lib/api/push.ts`, `src/lib/native-app.ts`, `src/routes/family.tsx`, `src/components/rc/AppShell.tsx`, `src/routes/privacy.tsx` |
 | 2026-12-12 | Set up Firebase for Android notifications | Paused on owner — steps saved in `docs/owner-todo.md` ("Mobile apps — your steps", B1–B6); owner creates the project and drops google-services.json + service-account key into the repo folder (key file names git-ignored); Claude then fills FCM_* in .env.local + Vercel and rebuilds the APK | `.gitignore`, `docs/owner-todo.md` |
 | 2026-12-12 | Save all owner steps (mobile apps, Firebase, test-data clean-up) in the memory bank to do later | Done | `docs/owner-todo.md`, `memory-bank/activeContext.md` |
+| 2026-12-12 | Where's my console password? + forgot password for staff and patient logins | Done — admin password can't be read back (hashed); staff "Forgot password?" built (owner uses it on her own login as the first test); families/patients have no password (phone + SMS), sign-in copy says so | ADR-032, `db/migrations/020_staff_password_resets.sql`, `src/server/password-reset.ts`, `src/lib/api/staff.ts`, `src/components/rc/AppShell.tsx`, `src/routes/reset-password.tsx`, `src/lib/audit.ts`, `src/routes/family.tsx` |

@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { currentStaff, login, logout, resendCode, verifyCode } from "@/server/auth";
 import { createStaffUser, listStaffUsers, resetStaffPassword, updateStaffUser } from "@/server/staff-admin";
+import { checkResetLink, completePasswordReset, requestPasswordReset } from "@/server/password-reset";
 export type { StaffRow } from "@/server/staff-admin";
 
 export const getStaff = createServerFn({ method: "GET" }).handler(async () => currentStaff());
@@ -16,6 +17,21 @@ export const staffVerifyCode = createServerFn({ method: "POST" })
   .handler(async ({ data }) => verifyCode(data.code, data.remember));
 
 export const staffResendCode = createServerFn({ method: "POST" }).handler(async () => resendCode());
+
+// ---- Forgot password (ADR-032): emailed single-use link ----
+const resetToken = z.string().trim().min(20).max(200);
+
+export const staffForgotPassword = createServerFn({ method: "POST" })
+  .validator(z.object({ email: z.string().trim().email().max(200) }))
+  .handler(async ({ data }) => requestPasswordReset(data.email));
+
+export const staffCheckResetLink = createServerFn({ method: "POST" })
+  .validator(z.object({ token: resetToken }))
+  .handler(async ({ data }) => checkResetLink(data.token));
+
+export const staffResetPassword = createServerFn({ method: "POST" })
+  .validator(z.object({ token: resetToken, password: z.string().min(1).max(200) }))
+  .handler(async ({ data }) => completePasswordReset(data.token, data.password));
 
 // ---- Staff page (admins only; every handler re-checks the admin role) ----
 const role = z.enum(["admin", "staff"]);

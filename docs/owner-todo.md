@@ -42,6 +42,9 @@ item by telling Claude it's done. Newest additions are marked **new**. Last upda
       "Rama Cares" (or ask Claude to "check WhatsApp sender").
 
 ## Try it once (test patient)
+- [ ] **new — Reset your own admin password:** https://ramacares.in/console → **Forgot password?** → enter
+      srilathapratap12@gmail.com → open the email from Rama Cares → choose a new password (10+ characters)
+      → sign in → enter the SMS code. Save the password in your password manager.
 - [ ] Send a real WhatsApp to +91 91826 83228 and reply from Console → WhatsApp inbox.
 - [ ] Caregivers: add two, reassign one with a reason, mark one Left.
 - [ ] Patients: care plan & quote → Print → Send → accept (staff or family portal) → Advance.

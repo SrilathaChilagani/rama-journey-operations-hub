@@ -49,6 +49,7 @@ typecheck `npx tsc --noEmit`.
 | `/family` (family portal) | `src/routes/family.tsx` |
 | `/privacy` (public) | `src/routes/privacy.tsx` |
 | `/app` (installed-app home: portal chooser + install help, noindex) | `src/routes/app.tsx` |
+| `/reset-password` (staff reset link from email, noindex, no-referrer) | `src/routes/reset-password.tsx` |
 
 **Installable app (ADR-030):** `public/manifest.webmanifest` (start_url `/app`, shortcuts Family /
 Staff), `public/icons/` (192, 512, apple-touch 180 from `whatsapp-profile.png`), `public/sw.js`

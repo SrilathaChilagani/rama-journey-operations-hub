@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const AUDIT_ACTIONS = [
   "staff.sign_in", "staff.sign_in_failed", "staff.sign_out", "staff.created", "staff.updated", "staff.password_reset",
+  "staff.password_reset_requested", "staff.password_reset_self",
   "caregiver.created", "caregiver.status_changed", "patient.created", "patient.intake_saved", "patient.tier_changed", "patient.assignment_changed",
   "patient.journey_advanced", "patient.nurse_visit", "shift.created", "incident.created", "incident.status_changed",
   "complaint.created", "complaint.status_changed", "family.access_granted", "family.access_removed", "enquiry.status_changed",
@@ -14,6 +15,7 @@ export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 export const ACTION_LABELS: Record<AuditAction, string> = {
   "staff.sign_in": "Staff signed in", "staff.sign_in_failed": "Sign-in failed", "staff.sign_out": "Staff signed out",
   "staff.created": "Staff login created", "staff.updated": "Staff login changed", "staff.password_reset": "Password reset",
+  "staff.password_reset_requested": "Password reset link requested", "staff.password_reset_self": "Password changed with a reset link",
   "caregiver.created": "Caregiver added", "caregiver.status_changed": "Caregiver status changed", "patient.created": "Patient added", "patient.intake_saved": "Patient intake saved",
   "patient.tier_changed": "Care tier changed", "patient.assignment_changed": "Caregiver assignment changed",
   "patient.journey_advanced": "Patient journey advanced", "patient.nurse_visit": "Nurse visit recorded", "shift.created": "Daily care log added",
@@ -32,14 +34,14 @@ export const ACTION_LABELS: Record<AuditAction, string> = {
 };
 export const AUDIT_CATEGORIES = ["sign-in", "staff", "care"] as const;
 export function auditCategory(action: AuditAction): (typeof AUDIT_CATEGORIES)[number] {
-  if (["staff.sign_in", "staff.sign_in_failed", "staff.sign_out"].includes(action)) return "sign-in";
+  if (["staff.sign_in", "staff.sign_in_failed", "staff.sign_out", "staff.password_reset_requested", "staff.password_reset_self"].includes(action)) return "sign-in";
   return action.startsWith("staff.") ? "staff" : "care";
 }
 
 // Only field names and fixed reason codes: never passwords, SMS codes, tokens, patient notes or contact values.
 export const auditDetailsSchema = z.object({
   fields: z.array(z.enum(["name", "role", "phone", "active", "cadre", "languages", "status", "tier", "caregiver", "backup", "journey_step", "last_nurse_visit", "acknowledged", "resolved", "relationship", "intake", "age", "condition", "guardian", "guardian_phone", "service_line", "follow_up", "lost_reason", "handover", "note", "task", "care_plan", "price"])).max(16).optional(),
-  reason: z.enum(["invalid_credentials", "locked", "wrong_code", "expired_code", "sms_unavailable", "caregiver_left", "family_request", "tier_change", "care_closed", "reassigned", "other"]).optional(),
+  reason: z.enum(["invalid_credentials", "locked", "wrong_code", "expired_code", "sms_unavailable", "unknown_email", "rate_limited", "email_unavailable", "caregiver_left", "family_request", "tier_change", "care_closed", "reassigned", "other"]).optional(),
   method: z.enum(["password", "trusted_device", "sms"]).optional(),
 }).strict();
 export type AuditDetails = z.infer<typeof auditDetailsSchema>;

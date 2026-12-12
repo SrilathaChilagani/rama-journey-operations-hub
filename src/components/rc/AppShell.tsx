@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { clearConsole, dismissError, loadConsole, useConsoleStatus } from "@/lib/store";
 import { getConsole } from "@/lib/api/console";
-import { getStaff, staffLogin, staffLogout, staffResendCode, staffVerifyCode } from "@/lib/api/staff";
+import { getStaff, staffForgotPassword, staffLogin, staffLogout, staffResendCode, staffVerifyCode } from "@/lib/api/staff";
 import { disablePush, enablePush } from "@/lib/native-app";
 import { registerPushDevice, unregisterPushDevice } from "@/lib/api/push";
 
@@ -27,6 +27,7 @@ function StaffGate({ children }: { children: ReactNode }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [forgot, setForgot] = useState(false);
   useEffect(() => {
     getStaff().then(setStaff, () => setStaff(null));
   }, []);
@@ -35,6 +36,7 @@ function StaffGate({ children }: { children: ReactNode }) {
   if (staff) return <StaffContext.Provider value={staff}>{children}</StaffContext.Provider>;
   if (phoneHint)
     return <CodeStep phoneHint={phoneHint} onSignedIn={setStaff} onRestart={() => { setPhoneHint(null); setPassword(""); }} />;
+  if (forgot) return <ForgotStep initialEmail={email} onBack={() => setForgot(false)} />;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -67,7 +69,57 @@ function StaffGate({ children }: { children: ReactNode }) {
         </label>
         {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
         <button type="submit" disabled={busy} className={`mt-4 w-full ${btnCls}`}>{busy ? "Signing in…" : "Sign in"}</button>
+        <button type="button" onClick={() => setForgot(true)} className="mt-3 block text-sm text-muted-foreground underline hover:text-primary">Forgot password?</button>
       </form>
+    </GateCard>
+  );
+}
+
+// "Forgot password?": emails a single-use reset link (ADR-032). Same answer whether or not the email has a login.
+function ForgotStep({ initialEmail, onBack }: { initialEmail: string; onBack: () => void }) {
+  const [email, setEmail] = useState(initialEmail);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await staffForgotPassword({ data: { email } });
+      setSentTo(email.trim());
+    } catch {
+      setError("Couldn't send the email just now. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <GateCard>
+      {sentTo ? (
+        <div>
+          <h1 className="mt-2 text-lg font-semibold">Check your email</h1>
+          <p className="mt-3 text-sm text-muted-foreground">
+            If <strong className="font-medium text-foreground">{sentTo}</strong> has a staff login, we've emailed it a link to choose a
+            new password. The link works once, for 30 minutes. Check your spam folder if it doesn't arrive in a few minutes.
+          </p>
+          <p className="mt-3 text-sm text-muted-foreground">No email? Ask an admin to reset your password on the Staff page.</p>
+          <button type="button" onClick={onBack} className={`mt-5 w-full ${btnCls}`}>Back to sign in</button>
+        </div>
+      ) : (
+        <form onSubmit={submit}>
+          <h1 className="mt-2 text-lg font-semibold">Reset your password</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Enter your work email and we'll send you a link to choose a new password.</p>
+          <label className="mt-5 block text-sm">
+            Email
+            <input type="email" required autoFocus autoComplete="username" className={`mt-2 ${inputCls}`}
+              value={email} onChange={(e) => setEmail(e.target.value)} />
+          </label>
+          {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
+          <button type="submit" disabled={busy} className={`mt-4 w-full ${btnCls}`}>{busy ? "Sending…" : "Email me a reset link"}</button>
+          <button type="button" onClick={onBack} className="mt-3 block text-sm text-muted-foreground underline hover:text-primary">Back to sign in</button>
+        </form>
+      )}
     </GateCard>
   );
 }

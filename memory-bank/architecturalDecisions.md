@@ -500,3 +500,19 @@
   must create Firebase + Apple + Play accounts and set FCM_* / APNS_* on Vercel. iOS builds need Xcode.
   WhatsApp remains the record channel (reminder rules count WhatsApp sends only).
 
+## ADR-032: Staff "Forgot password?" by emailed single-use link; families stay passwordless
+- **Date:** 2026-12-12 (Claude Code)
+- **Status:** Accepted
+- **Context:** Staff could only get a new password from an admin (/staff) or the `staff:create` script.
+  Family/patient sign-in has no password (phone + SMS code), so it needs no reset.
+- **Decision:** "Forgot password?" on the staff sign-in emails a link via Resend (ramacares.in verified):
+  `staff_password_resets` (migration 020) stores only SHA-256 of a 32-byte token; 30-minute expiry; single
+  use (claimed with `used_at` before the password changes); a new link expires older ones (expire, never
+  delete, so they count); max 3 per login per hour; same answer for unknown emails (no account fishing);
+  turned-off logins get nothing. Completing it unlocks the login, then `signOutEverywhere` (sessions,
+  trusted devices, challenges), so staff with a phone still need the SMS code next time — email access
+  alone can't open the account. Audit: `staff.password_reset_requested` (reasons unknown_email /
+  rate_limited / email_unavailable) and `staff.password_reset_self`, category sign-in. `/reset-password`
+  strips the token from the address bar, noindex, no-referrer. Server: `src/server/password-reset.ts`.
+- **Consequences:** Staff with no email access still need an admin. Reset emails depend on Resend.
+

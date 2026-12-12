@@ -26,7 +26,7 @@ export async function requireAdmin(): Promise<Staff> {
   return me;
 }
 
-async function signOutEverywhere(userId: string) {
+export async function signOutEverywhere(userId: string) {
   await query(`delete from staff_sessions where user_id = $1`, [userId]);
   await query(`delete from staff_trusted_devices where user_id = $1`, [userId]);
   await query(`delete from staff_login_challenges where user_id = $1`, [userId]);
