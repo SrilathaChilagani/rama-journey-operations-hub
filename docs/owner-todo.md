@@ -1,7 +1,7 @@
 # Rama Cares — owner's to-do list
 
 Things only the owner (or their CA / lawyer) can do. Claude Code keeps this list up to date: tick an
-item by telling Claude it's done. Newest additions are marked **new**. Last updated: 2026-12-12 (store apps built — accounts needed to release).
+item by telling Claude it's done. Newest additions are marked **new**. Last updated: 2026-12-12 (step-by-step mobile app list, Firebase steps, test-data clean-up).
 
 ## Before the first family pays
 - [ ] **new — Fill in the UPI ID and bank details for the invoice's "How to pay" box.** Needed whether
@@ -52,17 +52,72 @@ item by telling Claude it's done. Newest additions are marked **new**. Last upda
 - [ ] Handovers & tasks, Enquiries & leads (note, follow-up, mark lost).
 
 ## Later (when it makes sense)
-- [ ] **new — Store apps: the apps are built; these accounts are needed to release them** (details in
-      `mobile/README.md`). All in the company's name (TRICON CODE PRIVATE LIMITED):
-      - [ ] Try the test Android app: copy `~/Downloads/RamaCares-test.apk` to an Android phone and open it.
-      - [ ] **Firebase** (free, console.firebase.google.com): create project "Rama Cares", add Android app
-            `in.ramacares.app`, send Claude the `google-services.json`, and add the service-account key to
-            Vercel (or let Claude do it from `.env.local`). Turns on Android notifications.
-      - [ ] **Apple Developer Program**, organisation (needs a free D-U-N-S number, 1–2 weeks). Then create an
-            APNs key (.p8) for iPhone notifications.
-      - [ ] **Install Xcode** (free, Mac App Store) to build the iPhone app.
-      - [ ] **Google Play Console**, organisation account.
-      Until then, families and staff can install the web app from https://ramacares.in/app.
+- [ ] **new — Store apps (Android + iPhone):** the apps are built; step-by-step list in
+      **"Mobile apps — your steps"** below. Until they're in the stores, families and staff can install the
+      web app from https://ramacares.in/app.
 - [ ] **Razorpay** — once the terms are approved and you have families abroad or 20–30+ payments a month.
       Its KYC (company PAN, GST, incorporation, company bank account) takes a few days, so it can start early.
 - [ ] Prices and caregiver pay (still `[TO SET]`).
+
+## Clean up test data (after you've tried everything)
+- [ ] **Close the test patient** "TEST — Demo Patient" (move it to journey step 8, Closure) and mark any
+      test caregivers as Left. Created 2026-12-10 in the live database.
+- [ ] **Turn off the test staff login** `srilathapratap12+staff@gmail.com` on **/staff** (or ask Claude).
+      Its password was given in chat on 2026-12-10 and isn't stored anywhere; reset it on /staff if needed.
+
+## Mobile apps — your steps (store apps built 2026-12-12; details in `mobile/README.md`)
+Do these in order, in the company's name (TRICON CODE PRIVATE LIMITED). After each step, tell Claude it's done.
+
+### A. Try the Android test app (5 min, no account needed)
+- [ ] Copy `~/Downloads/RamaCares-test.apk` to an Android phone (WhatsApp it to yourself, Google Drive, or
+      USB cable), open it and allow "install unknown apps". The app opens the Rama Cares portal chooser.
+      Notifications stay off until step B.
+
+### B. Firebase: turns on Android notifications (free, about 5 min)
+Use the company's Google account if Rama Cares has one.
+- [ ] **1. Create the project.** Go to https://console.firebase.google.com → **Create a project** → name it
+      **Rama Cares**. Google Analytics isn't needed; switch it off.
+- [ ] **2. Add the Android app.** On the project home, click the **Android** icon (Add app). Package name:
+      **`in.ramacares.app`**, exactly as written. Nickname: Rama Cares. Leave SHA-1 empty → **Register app**
+      → **Download google-services.json**. Skip the remaining steps in that wizard (the SDK steps are already done).
+- [ ] **3. Create the server key.** ⚙️ gear → **Project settings** → **Service accounts** tab → **Generate
+      new private key** → **Generate key**. A file like `rama-cares-firebase-adminsdk-xxxxx.json`
+      downloads. Treat it like a password: don't email it or paste its contents into chat.
+- [ ] **4. Put both files in the project folder** (`rama-journey-operations-hub`):
+      `google-services.json` → **`mobile/android/app/`**; the `…firebase-adminsdk….json` key → the
+      **top level** of the folder (keep its name, or rename it `firebase-service-account.json`; both are
+      git-ignored, so they can't be committed).
+- [ ] **5. Tell Claude "Firebase files are in".** Claude then:
+      - fills `FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL` and `FCM_PRIVATE_KEY` in `.env.local` from the key file,
+        then deletes the key file
+      - checks the key with Google (asks for an access token; sends no notification)
+      - adds the same three settings to Vercel production + preview (or gives you the values to paste in
+        the Vercel dashboard if Claude's Vercel access isn't working)
+      - rebuilds the test app with Firebase and replaces `~/Downloads/RamaCares-test.apk`
+- [ ] **6. Test it.** Install the new APK, sign in (staff or family), tap **Allow** on the notifications
+      question, and Claude walks you through a test notification.
+
+### C. Apple: iPhone notifications and the App Store
+- [ ] **Get a D-U-N-S number** for TRICON CODE PRIVATE LIMITED (free, 1–2 weeks):
+      https://developer.apple.com/enroll/duns-lookup
+- [ ] **Enrol in the Apple Developer Program as an organisation** (yearly fee):
+      https://developer.apple.com/programs/enroll
+- [ ] **Create the push key:** developer.apple.com → Certificates, IDs & Profiles → **Identifiers** → register
+      `in.ramacares.app` with **Push Notifications** ticked; then **Keys** → **+** → Apple Push
+      Notifications service (APNs) → download the `.p8` file (it can only be downloaded once). Put it in the
+      project folder's top level and tell Claude, along with the Key ID and your Team ID (top right of the
+      portal). Claude sets `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_PRIVATE_KEY` in `.env.local` and Vercel.
+- [ ] **Install Xcode** (free, Mac App Store, large download) so the iPhone app can be built. Then open it once
+      and accept the licence.
+
+### D. Google Play: the Android store
+- [ ] **Create a Google Play Console organisation account** (one-time fee): https://play.google.com/console/signup
+      Google verifies the organisation (can take a few days).
+
+### E. Release (Claude does most of this once A–D are done)
+- [ ] Claude creates the Android upload key; **you store the key file and its password** in the company
+      password manager (losing it means asking Google to reset it).
+- [ ] Claude makes the release builds; you upload/approve them in Play Console and App Store Connect.
+- [ ] Store listings: Claude drafts the description, privacy answers (Data safety / App Privacy labels),
+      health declaration and reviewer notes. You check them, and give the reviewers a test login.
+- [ ] Screenshots use TEST data only, never real patients.

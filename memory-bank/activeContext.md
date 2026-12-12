@@ -5,9 +5,12 @@
 
 ## Current Focus
 - **2026-12-12:** Store apps built (ADR-031, `mobile/README.md`); push code live but OFF until FCM_* / APNS_*
-  are set; migration 019 applied. Next action: owner tries `~/Downloads/RamaCares-test.apk` on an Android
-  phone and creates Firebase / Apple / Play accounts; then Claude adds google-services.json + keys,
-  signing, and release builds.
+  are set; migration 019 applied. **PAUSED on the owner**, who will do the steps later: the full
+  step-by-step list (A try APK → B Firebase → C Apple → D Google Play → E release) is in
+  `docs/owner-todo.md` → "Mobile apps — your steps", with what Claude does after each step. When the
+  owner says "Firebase files are in": read the `…firebase-adminsdk….json` / `firebase-service-account.json`
+  at the repo root, fill FCM_* in `.env.local`, delete the key file, verify with a Google token request,
+  set Vercel env, check `mobile/android/app/google-services.json`, rebuild APK → `~/Downloads/RamaCares-test.apk`.
 - **2026-12-10:** Mobile app phase 1 LIVE (ADR-030): https://ramacares.in/app is the installed app's home.
   Next action: owner installs it on Android + iPhone and tries both portals; phase 2 (store apps via
   Capacitor + push) starts when the owner has Google Play + Apple organisation developer accounts.
