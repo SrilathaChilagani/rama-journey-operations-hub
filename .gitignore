@@ -34,3 +34,7 @@ dist-ssr
 # Vercel (local link + build output)
 .vercel
 .env*
+
+# Firebase service-account keys — secrets, never commit (ADR-031)
+firebase-service-account.json
+*-firebase-adminsdk-*.json
