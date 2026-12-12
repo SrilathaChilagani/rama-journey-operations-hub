@@ -4,6 +4,10 @@
 > Session-state file for Claude Code.
 
 ## Current Focus
+- **2026-12-12:** Store apps built (ADR-031, `mobile/README.md`); push code live but OFF until FCM_* / APNS_*
+  are set; migration 019 applied. Next action: owner tries `~/Downloads/RamaCares-test.apk` on an Android
+  phone and creates Firebase / Apple / Play accounts; then Claude adds google-services.json + keys,
+  signing, and release builds.
 - **2026-12-10:** Mobile app phase 1 LIVE (ADR-030): https://ramacares.in/app is the installed app's home.
   Next action: owner installs it on Android + iPhone and tries both portals; phase 2 (store apps via
   Capacitor + push) starts when the owner has Google Play + Apple organisation developer accounts.

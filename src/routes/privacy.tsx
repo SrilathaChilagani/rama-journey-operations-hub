@@ -67,6 +67,7 @@ function Privacy() {
           <p><strong className="font-medium text-foreground">When we provide care:</strong> the patient's care plan, nurse assessments and visits, daily care notes (vital signs such as blood pressure and oxygen level, meals, medicines, mood), incidents and complaints, and which caregiver and nurse look after them.</p>
           <p><strong className="font-medium text-foreground">About family contacts:</strong> name, relationship to the patient, mobile number, when you agreed to this policy in the family portal, and which WhatsApp updates you've chosen to receive.</p>
           <p><strong className="font-medium text-foreground">Technical information:</strong> sign-in cookies that keep you signed in to the family portal, and a scrambled (one-way encoded) form of your internet address that we use only to stop spam on our contact form. We don't keep the address itself.</p>
+          <p><strong className="font-medium text-foreground">If you use the Rama Cares app:</strong> if you allow notifications, a notification address for your phone (a push token from Google or Apple), linked to your sign-in. Notifications only tell you that something is waiting in the app and never include names or health details. Signing out of the app, or turning notifications off in your phone's settings, stops them.</p>
         </Section>
 
         <Section title="Why we use it">
@@ -93,6 +94,7 @@ function Privacy() {
             <li>Meta (WhatsApp): delivers WhatsApp messages</li>
             <li>Resend: sends email alerts to our staff</li>
             <li>Sentry: tells us when something on the website breaks</li>
+            <li>Google (Firebase Cloud Messaging) and Apple (Push Notification service): deliver app notifications, which contain no names or health details</li>
             <li>Google Fonts: serves the fonts this website uses</li>
           </ul>
           <p>We may also share information when the law requires it, or in an emergency to protect someone's life or health (for example, with a hospital or ambulance service).</p>

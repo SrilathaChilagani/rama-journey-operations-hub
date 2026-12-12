@@ -55,6 +55,14 @@ Staff), `public/icons/` (192, 512, apple-touch 180 from `whatsapp-profile.png`),
 (registered in `__root.tsx`, production only) caches ONLY `offline.html` + its icon — never pages,
 API responses or patient data. Bump `CACHE` in sw.js if the offline page changes.
 
+**Store apps (ADR-031):** `mobile/` = separate npm package (Capacitor 9, `in.ramacares.app`), loads
+`https://ramacares.in/app`; see `mobile/README.md` for build/release. Never add Capacitor packages to the
+root package.json — the site talks to native plugins via `window.Capacitor.Plugins` (`src/lib/native-app.ts`).
+Push: `src/server/push.ts` (FCM + APNs), wording `src/lib/push-messages.ts` (generic only — never patient
+details), tokens in `push_devices` (migration 019), registration `src/lib/api/push.ts`. Env (all optional):
+`FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL`, `FCM_PRIVATE_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_PRIVATE_KEY`,
+`APNS_BUNDLE_ID`, `APNS_ENV`. Gradle on this Mac: `JAVA_HOME=/Applications/Android Studio.app/Contents/jbr/Contents/Home`.
+
 ## Data model (`src/lib/store.ts`)
 - Types: `Patient`, `Caregiver`, `ShiftLog`, `Incident`, `Complaint`, `State`.
 - Seed: 4 caregivers, 3 patients, 1 shift log, 1 Amber incident.

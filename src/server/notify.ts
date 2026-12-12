@@ -1,4 +1,5 @@
-// Notification sending (server only). Channels: WhatsApp and email (Resend). Every attempt is
+// Notification sending (server only). Channels: WhatsApp and email (Resend), plus a generic store-app
+// push alongside them (push.ts, ADR-031). Every attempt is
 // written to `notifications`; failures are recorded, never thrown, so the triggering action
 // always succeeds. WhatsApp provider (ADR-015): Meta Cloud API if its keys are set, else Twilio.
 // Env — Twilio (current): TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_WHATSAPP_FROM,
@@ -10,6 +11,7 @@ import { CLOSURE_STEP } from "@/lib/care-rules";
 import type { Message } from "@/lib/notify-messages";
 import { reportError } from "@/lib/sentry";
 import { query } from "./db";
+import { pushToFamily, pushToStaff } from "./push";
 
 export type Kind = "enquiry_new" | "concern_new" | "incident_family" | "daily_report" | "whatsapp_in" | "plan_accepted" | "payment_reminder" | "refund";
 type Env = Record<string, string | undefined>;
@@ -173,7 +175,12 @@ export function staffTargets(env: Env = process.env): Target[] {
 
 /** `channels` limits the alert, e.g. email only when no approved WhatsApp template exists for it. */
 export const notifyStaff = (kind: Kind, msg: Message, patientId: string | null = null, channels?: Target["channel"][]) =>
-  safely(async () => { await deliver(kind, staffTargets().filter((t) => !channels || channels.includes(t.channel)), msg, patientId); });
+  safely(async () => {
+    await Promise.all([
+      deliver(kind, staffTargets().filter((t) => !channels || channels.includes(t.channel)), msg, patientId),
+      safely(() => pushToStaff(kind, patientId)), // store-app push (ADR-031); no-op until push keys are set
+    ]);
+  });
 
 /** Family contacts who signed in, consented, and kept this kind of message switched on. */
 export const notifyFamily = (kind: "incident_family" | "daily_report", patientId: string, msg: Message) =>
@@ -185,7 +192,10 @@ export const notifyFamily = (kind: "incident_family" | "daily_report", patientId
         where fc.patient_id = $1 and fc.active and fc.consent_at is not null and fc.${pref} and p.journey_step < $2`,
       [patientId, CLOSURE_STEP],
     );
-    await deliver(kind, contacts.map((c) => ({ channel: "whatsapp" as const, to: c.phone })), msg, patientId);
+    await Promise.all([
+      deliver(kind, contacts.map((c) => ({ channel: "whatsapp" as const, to: c.phone })), msg, patientId),
+      safely(() => pushToFamily(kind, contacts.map((c) => c.phone), patientId)),
+    ]);
   });
 
 /** Billing messages (payment reminders, pause notice): active family contacts who consented in the
@@ -196,7 +206,11 @@ export async function notifyBilling(patientId: string, msg: Message, kind: Kind 
     const contacts = await query<{ phone: string }>(
       `select phone from family_contacts where patient_id = $1 and active and consent_at is not null and notify_billing`, [patientId]);
     if (!contacts.length) return { attempted: 0, sent: 0 };
-    const results = await deliver(kind, contacts.map((c) => ({ channel: "whatsapp" as const, to: c.phone })), msg, patientId);
+    const [results] = await Promise.all([
+      deliver(kind, contacts.map((c) => ({ channel: "whatsapp" as const, to: c.phone })), msg, patientId),
+      safely(() => pushToFamily(kind, contacts.map((c) => c.phone), patientId)),
+    ]);
+    // Counts WhatsApp only: reminder rules (B2) are judged on the WhatsApp message.
     return { attempted: contacts.length, sent: results.filter((r) => r.ok).length };
   } catch (e) {
     console.error("billing notification error", e);

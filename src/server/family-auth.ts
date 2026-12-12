@@ -127,7 +127,8 @@ export async function resendFamilyCode(): Promise<FamilyResendResult> {
   return { status: "code-sent", phoneHint: maskPhone(c.phone) };
 }
 
-async function sessionPhone(): Promise<string | null> {
+/** The phone number of the signed-in family member, or null (also used to link a push device). */
+export async function sessionPhone(): Promise<string | null> {
   const token = getCookie(SESSION_COOKIE);
   if (!token) return null;
   const [s] = await query<{ phone: string }>(

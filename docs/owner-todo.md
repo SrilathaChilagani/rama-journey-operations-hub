@@ -1,7 +1,7 @@
 # Rama Cares — owner's to-do list
 
 Things only the owner (or their CA / lawyer) can do. Claude Code keeps this list up to date: tick an
-item by telling Claude it's done. Newest additions are marked **new**. Last updated: 2026-12-05 (CA/lawyer page, privacy drafts).
+item by telling Claude it's done. Newest additions are marked **new**. Last updated: 2026-12-12 (store apps built — accounts needed to release).
 
 ## Before the first family pays
 - [ ] **new — Fill in the UPI ID and bank details for the invoice's "How to pay" box.** Needed whether
@@ -52,11 +52,17 @@ item by telling Claude it's done. Newest additions are marked **new**. Last upda
 - [ ] Handovers & tasks, Enquiries & leads (note, follow-up, mark lost).
 
 ## Later (when it makes sense)
-- [ ] **new — Store apps (phase 2 of the mobile app).** When you want Rama Cares in the Play Store and App
-      Store, open developer accounts in the company's name (TRICON CODE PRIVATE LIMITED): Google Play
-      Console (organisation account) and Apple Developer Program (organisation — needs a free D-U-N-S
-      number, which takes a week or two). Then tell Claude to build the store apps. Until then, families and
-      staff install the app from https://ramacares.in/app.
+- [ ] **new — Store apps: the apps are built; these accounts are needed to release them** (details in
+      `mobile/README.md`). All in the company's name (TRICON CODE PRIVATE LIMITED):
+      - [ ] Try the test Android app: copy `~/Downloads/RamaCares-test.apk` to an Android phone and open it.
+      - [ ] **Firebase** (free, console.firebase.google.com): create project "Rama Cares", add Android app
+            `in.ramacares.app`, send Claude the `google-services.json`, and add the service-account key to
+            Vercel (or let Claude do it from `.env.local`). Turns on Android notifications.
+      - [ ] **Apple Developer Program**, organisation (needs a free D-U-N-S number, 1–2 weeks). Then create an
+            APNs key (.p8) for iPhone notifications.
+      - [ ] **Install Xcode** (free, Mac App Store) to build the iPhone app.
+      - [ ] **Google Play Console**, organisation account.
+      Until then, families and staff can install the web app from https://ramacares.in/app.
 - [ ] **Razorpay** — once the terms are approved and you have families abroad or 20–30+ payments a month.
       Its KYC (company PAN, GST, incorporation, company bank account) takes a few days, so it can start early.
 - [ ] Prices and caregiver pay (still `[TO SET]`).

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Rama Cares</string>
+    <string name="title_activity_main">Rama Cares</string>
+    <string name="package_name">in.ramacares.app</string>
+    <string name="custom_url_scheme">in.ramacares.app</string>
+</resources>

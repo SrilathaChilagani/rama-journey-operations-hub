@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { JOURNEY, TIERS, familyRequestStatus, nextNurseVisitDue, type Severity } from "@/lib/care-rules";
 import { whatsappLink } from "@/lib/enquiry";
 import { SITE_CONFIG } from "@/lib/site-config";
+import { disablePush, enablePush } from "@/lib/native-app";
+import { registerPushDevice, unregisterPushDevice } from "@/lib/api/push";
 import { ACCEPT_METHODS, PACKAGES, quoteTotals, rupees, serviceLabel, type CarePlan } from "@/lib/care-plan";
 import {
   familyAcceptPlan, familyConsent, familyMe, familyRaiseConcern, familyResend, familySetPrefs, familySignOut, familyStart, familyVerify, familyView,
@@ -40,10 +42,16 @@ function FamilyPortal() {
     void refresh();
   }, []);
   const signOut = async () => {
+    await disablePush((d) => unregisterPushDevice({ data: d }));
     await familySignOut().catch(() => undefined);
     setLinks([]);
   };
   const signedIn = !!links && links.length > 0;
+  const consented = signedIn && links.every((l) => l.consented);
+  useEffect(() => {
+    // Store app only: notifications start once the family member has agreed to the privacy terms.
+    if (consented) void enablePush((d) => registerPushDevice({ data: d }));
+  }, [consented]);
   return (
     <div className="patient-home min-h-screen bg-background text-foreground">
       <header className="border-b border-border bg-background">

@@ -4,6 +4,8 @@ import { createContext, useContext, useEffect, useRef, useState, type FormEvent,
 import { clearConsole, dismissError, loadConsole, useConsoleStatus } from "@/lib/store";
 import { getConsole } from "@/lib/api/console";
 import { getStaff, staffLogin, staffLogout, staffResendCode, staffVerifyCode } from "@/lib/api/staff";
+import { disablePush, enablePush } from "@/lib/native-app";
+import { registerPushDevice, unregisterPushDevice } from "@/lib/api/push";
 
 type StaffInfo = { id: string; name: string; email: string; role: "admin" | "staff" };
 export const useSignedInStaff = () => useContext(StaffContext);
@@ -281,11 +283,13 @@ function ConsoleData({ children }: { children: ReactNode }) {
 
 function SignedInAs() {
   const staff = useContext(StaffContext);
+  // Store app only: turn on push notifications for this staff login (no-op in a browser).
+  useEffect(() => { if (staff) void enablePush((d) => registerPushDevice({ data: d })); }, [staff]);
   if (!staff) return null;
   return (
     <div className="mt-6 border-t border-border pt-4 text-xs text-muted-foreground">
       <p>Signed in as {staff.name}</p>
-      <button onClick={() => { clearConsole(); staffLogout().finally(() => window.location.reload()); }} className="mt-2 underline">Sign out</button>
+      <button onClick={() => { clearConsole(); void disablePush((d) => unregisterPushDevice({ data: d })).finally(() => staffLogout().finally(() => window.location.reload())); }} className="mt-2 underline">Sign out</button>
     </div>
   );
 }

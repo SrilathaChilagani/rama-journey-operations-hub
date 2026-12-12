@@ -478,3 +478,25 @@
   store listings, privacy labels / Data safety form, health-app declarations and an account-deletion
   route. WhatsApp stays the main alert channel until push exists.
 
+## ADR-031: Store apps — Capacitor shell + generic push (FCM / APNs) alongside WhatsApp
+- **Date:** 2026-12-12 (Claude Code)
+- **Status:** Accepted (built; release waits on owner's Firebase, Apple and Google Play accounts)
+- **Context:** Phase 2 of ADR-030. Apple rejects plain website wrappers (4.2), so the app needs a native
+  feature; push notifications are the useful one. Patient data must not land on lock screens or phones.
+- **Decision:** `mobile/` is its own npm package (Capacitor 9, app ID `in.ramacares.app`) whose WebView
+  loads `https://ramacares.in/app` (`server.url`, `allowNavigation` = ramacares.in, offline page in `www/`).
+  Native plugins are reached from the site via `window.Capacitor.Plugins` (`src/lib/native-app.ts`), so the
+  website takes no Capacitor dependency. Push: after staff sign-in or family consent, the site registers
+  the device token (`registerPushDevice` → `push_devices`, migration 019, one owner per token: staff login
+  XOR family phone). `notifyStaff` / `notifyFamily` / `notifyBilling` also call `pushToStaff` /
+  `pushToFamily` (`src/server/push.ts`): Android via FCM HTTP v1 (service-account JWT, RS256 WebCrypto),
+  iPhone via APNs token auth (ES256, HTTP/2 through a lazily imported `node:http2`). Wording is fixed and
+  generic (`src/lib/push-messages.ts`) — no names, amounts or conditions. Family pushes go only to the
+  consented, opted-in phones already chosen for WhatsApp. Pushes are logged in `notifications` (channel
+  `push`); dead tokens deleted. No push keys → nothing sent, nothing queried. Android-only guard
+  `RamaAppPlugin.pushReady()` (true only when google-services.json produced `google_app_id`), because
+  `PushNotifications.register()` without Firebase crashes the app.
+- **Consequences:** Web changes reach the apps instantly; store releases only for native changes. Owner
+  must create Firebase + Apple + Play accounts and set FCM_* / APNS_* on Vercel. iOS builds need Xcode.
+  WhatsApp remains the record channel (reminder rules count WhatsApp sends only).
+

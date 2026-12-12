@@ -36,5 +36,5 @@ export const SITE_CONFIG = {
   termsUpdated: "3 December 2026",
 
   // Date the policy text was last changed (shown at the top of the page).
-  privacyUpdated: "28 November 2026",
+  privacyUpdated: "12 December 2026",
 };

@@ -3,7 +3,7 @@
 > Source of truth for project status and the log of every change the user requests.
 > Update at the end of every session. Newest dated section at the bottom of "Done".
 
-Last updated: 2026-12-10 — Claude Code (installable mobile app, phase 1)
+Last updated: 2026-12-12 — Claude Code (store apps + push built)
 
 ## ✅ Done / Working
 ### 2026-11-23
@@ -222,8 +222,18 @@ Last updated: 2026-12-10 — Claude Code (installable mobile app, phase 1)
   server); layout checked at 500 px.
 - Fixed a date-dependent test: `refund-reminders.test.ts` now pins the settlement's `created_at`
   (deadline counts from it), so it no longer fails after 4 Dec 2026. Production code unchanged.
+### 2026-12-12
+- Store apps built (ADR-031): `mobile/` Capacitor 9 project (Android + iOS, `in.ramacares.app`) loading
+  ramacares.in/app; icons/splash generated; Android debug APK builds (7 MB). Push end to end in code:
+  migration 019 `push_devices` (applied to production), `src/server/push.ts` (FCM + APNs), generic
+  wording, registration after staff sign-in / family consent, unregister on sign-out, pushes alongside
+  WhatsApp/email. 196 tests pass (10 new push tests), tsc clean, build OK. Privacy page lists app
+  notifications + Google/Apple push (updated 12 Dec 2026). Push stays off until FCM_* / APNS_* are set.
 
 ## 🐞 Known Issues / Limitations
+- **Store apps not run on a device or emulator yet.** This Mac's Android emulator and system images are
+  x86_64 (can't run on Apple silicon) and Xcode isn't installed, so the APK was built but not launched;
+  iOS project not compiled. Owner to install the APK on an Android phone; install Xcode for iOS.
 - **Refund deadline uses the UTC date** of the settlement (`s.createdAt.slice(0, 10)` in
   `src/lib/payments.ts`): a settlement made 00:00–05:29 India time counts from the previous day, so the
   deadline is one day earlier (stricter, not later). Fix by converting to IST if it matters.
@@ -350,3 +360,4 @@ Last updated: 2026-12-10 — Claude Code (installable mobile app, phase 1)
 | 2026-12-10 | Create a test staff login and a test patient | Done — staff login srilathapratap12+staff@gmail.com (role staff, password only, no SMS; password given to owner in chat, not stored here); patient "TEST — Demo Patient" (Post-hospitalisation, step 1, no tier), audit-logged under the owner. Close/remove after testing | live database |
 | 2026-12-10 | Delete unused ADMIN_PORTAL_DEFAULT_PASSWORD / ADMIN_ALLOWED_EMAILS from .env.local | Done — removed locally (no code used them); Vercel not checked (CLI project not linked) | `.env.local` (git-ignored) |
 | 2026-12-10 | Android + iPhone apps reusing the website, quick navigation to each portal | Phase 1 Done (installable app + `/app` portal home, deployed via `main`); phase 2 (Play Store / App Store via Capacitor + push) waits on owner's developer accounts | ADR-030, `public/manifest.webmanifest`, `public/sw.js`, `public/icons/`, `src/routes/app.tsx`, `src/routes/__root.tsx` |
+| 2026-12-12 | Start building the store apps | In progress — apps + push built and tested in code, migration 019 applied; release waits on Firebase / Apple / Play accounts and a device test | ADR-031, `mobile/`, `db/migrations/019_push_devices.sql`, `src/server/push.ts`, `src/lib/push-messages.ts`, `src/lib/api/push.ts`, `src/lib/native-app.ts`, `src/routes/family.tsx`, `src/components/rc/AppShell.tsx`, `src/routes/privacy.tsx` |
